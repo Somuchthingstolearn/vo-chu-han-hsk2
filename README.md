@@ -38,6 +38,8 @@ Mạng chỉ cần cho nét chữ, hình minh họa, video và phông chữ giao
 | `js/extra.js` | Chữ dễ nhầm, bài đọc, từ gần nghĩa |
 | `js/app.js` | Bài học, lịch ôn, các trang |
 | `js/play.js` | Ghép hình, video, đoạn chat |
+| `js/stories.js` | Truyện hoạt hình nhỏ tự viết, danh sách hoạt hình YouTube, sửa ở đây |
+| `js/listen.js` | Nghe thụ động: xem truyện, nghe nền, phản xạ nhanh, hoạt hình |
 | `js/pictures.js` | Hình (emoji) cho từ, danh sách video YouTube, chữ viết tắt |
 | `js/scenes.js` | Cảnh minh họa ghép 1–4 hình cho từ HSK, sửa hình ở đây |
 | `content/slang.txt`, `content/chats.txt` | Từ giới trẻ và đoạn chat, sửa ở đây |

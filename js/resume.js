@@ -8,18 +8,19 @@ const extraTag = w => w && EXTRA.includes(w) ? "x" : "";
 const sesId = (k, h, tag) => `${k}@${h}@${tag}`;
 const bits = it => (it.graded ? 1 : 0) + (it.last ? 2 : 0) + (it.again ? 4 : 0);
 // Một câu <-> mã ngắn
-const packRound = x => x.id && BY_ID[x.id] ? ["w", x.id] : Array.isArray(x) ? ["g", gramKey(x)] : x.w ? ["c", x.w.id, x.c] : x.s ? ["e", gramKey(x.g), x.g[5].findIndex(e => e[0] === x.s.join(" "))] : ["d", CONFUSE.indexOf(x.g), x.g.indexOf(x.c)];
+const packRound = x => x.st !== undefined ? ["t", x.st, x.li] : x.id && BY_ID[x.id] ? ["w", x.id] : Array.isArray(x) ? ["g", gramKey(x)] : x.w ? ["c", x.w.id, x.c] : x.s && !x.g ? ["", 0] : x.s ? ["e", gramKey(x.g), x.g[5].findIndex(e => e[0] === x.s.join(" "))] : ["d", CONFUSE.indexOf(x.g), x.g.indexOf(x.c)];
 function openRound(p) {
   if (!Array.isArray(p)) return null;
   const [t, a, b] = p, g = GRAM_AT.get(a), c = CONFUSE[a];
   if (t === "w") return Object.hasOwn(BY_ID, a) ? BY_ID[a] : null;
+  if (t === "t") return STORIES[a]?.lines[b] ? storySents(a)[b] : null;
   if (t === "g") return g || null;
   if (t === "c") return Object.hasOwn(BY_ID, a) && [...BY_ID[a].h].includes(b) ? { w: BY_ID[a], c: b } : null;
   if (t === "e") return g?.[5][b] ? gramSents0(g)[b] : null;
   if (t === "d") return c?.[b] ? { g: c, c: c[b] } : null;
   return null;
 }
-const ROUND_RUN = { fix: (l, x) => startFix(l, x), gram: (l, x) => startGrammar(l, x), write: (l, x) => startWrite(l, x), order: (l, x) => startOrder(l, x), stroke: (l, x) => startWriting(l, x), conf: (l, x) => startConfuse(l, x) };
+const ROUND_RUN = { phan: (l, x) => startReact(l, x), viet: (l, x) => startWrite(l, x, true), fix: (l, x) => startFix(l, x), gram: (l, x) => startGrammar(l, x), write: (l, x) => startWrite(l, x), order: (l, x) => startOrder(l, x), stroke: (l, x) => startWriting(l, x), conf: (l, x) => startConfuse(l, x) };
 // Chỉ nhận phần đúng dạng, vì tệp tiến độ nhập vào có thể hỏng
 function cleanSes(list) {
   const n = x => Number.isInteger(x) && x >= 0 && x < 1e4 ? x : 0, words = a => (Array.isArray(a) ? a : []).filter(id => typeof id === "string" && Object.hasOwn(BY_ID, id));

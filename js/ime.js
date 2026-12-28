@@ -44,7 +44,7 @@ function imeWords() {
 const imeFits = (typed, e) => /[一不]/.test(e.h) || [...typed].every((c, i) => !toned(c) || c === e.k[i]);
 function imeFind(text, extra = []) {
   const { map, list } = imeWords(), chunks = pyChunks(text), k = imeKey(text), pk = plain(k), out = [], seen = new Set();
-  const look = (n, any) => [...(map.get(pk.slice(0, n)) || []), ...extra.filter(e => plain(e.k) === pk.slice(0, n))].filter(e => any || imeFits(k.slice(0, n), e));
+  const look = (n, any) => [...extra.filter(e => e.top && plain(e.k) === pk.slice(0, n)), ...(map.get(pk.slice(0, n)) || []), ...extra.filter(e => plain(e.k) === pk.slice(0, n))].filter(e => any || imeFits(k.slice(0, n), e));
   const push = (e, n) => { if (!seen.has(e.h)) { seen.add(e.h); out.push({ ...e, n }); } };
   look(k.length).forEach(e => push(e, k.length));
   if (!out.length) look(k.length, true).forEach(e => push(e, k.length)); // sai dấu vẫn gợi ý
@@ -77,7 +77,7 @@ const IME_PAGE = 7;
 /* Gắn bộ gõ vào một ô nhập. onPick(chữ, phần pinyin đã gõ, chữ đứng trước) trả về false thì không nhận chữ đó.
    Số 1–4 luôn là dấu thanh: gõ lại số khác là đổi dấu. Bấm vào một âm (hoặc Tab) để đổi dấu của âm đó */
 function attachIme(inp, bar, { onPick, onChange = () => {}, words = [] } = {}) {
-  const extra = words.map(w => imeEntry(w.h, w.p, w.m));
+  const extra = words.map(w => ({ ...imeEntry(w.h, w.p, w.m), top: w.top })); // top: xếp trước các chữ đồng âm
   let sel = 0, found = [], syl = -1; // syl: âm đang chờ đổi dấu, -1 là âm cuối
   const split = () => { const tail = inp.value.match(/[\p{Script=Latin}\p{M}\d'’ ]*$/u)[0]; return [inp.value.slice(0, inp.value.length - tail.length), tail]; };
   const page = () => Math.floor(sel / IME_PAGE) * IME_PAGE;

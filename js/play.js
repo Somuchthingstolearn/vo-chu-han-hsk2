@@ -2,7 +2,7 @@
 /* Học vui: ghép hình (#ghep), video từ vựng và YouTube (#video), đoạn chat (#chat, #chat/2) */
 const SLANG = new Map(BY_LV[8].map(w => [w.h, w]));
 const withPic = ws => ws.filter(w => PICS[w.h]); // chỉ hình rõ nghĩa mới dùng để đố
-const funRow = () => `<div class="fun"><button data-fun="the">${picHtml("🃏")}<b>Flashcard</b></button><button data-fun="game">${picHtml("🎮")}<b>Game gõ chữ</b></button><a href="#ghep">${picHtml("🧩")}<b>Ghép hình</b></a><a href="#video">${picHtml("🎬")}<b>Video</b></a><a href="#chat">${picHtml("💬")}<b>Đoạn chat</b></a><a href="#lib/8/tu">${picHtml("🔥")}<b>Từ giới trẻ</b></a></div>`;
+const funRow = () => `<div class="fun"><button data-fun="the">${picHtml("🃏")}<b>Flashcard</b></button><button data-fun="game">${picHtml("🎮")}<b>Game gõ chữ</b></button><a href="#nghe">${picHtml("🎧")}<b>Nghe thụ động</b></a><a href="#hoathinh">${picHtml("📺")}<b>Hoạt hình</b></a><a href="#ghep">${picHtml("🧩")}<b>Ghép hình</b></a><a href="#video">${picHtml("🎬")}<b>Video</b></a><a href="#chat">${picHtml("💬")}<b>Đoạn chat</b></a><a href="#lib/8/tu">${picHtml("🔥")}<b>Từ giới trẻ</b></a></div>`;
 // Các nhóm từ để chọn cho Ghép hình và Video
 const SETS = () => [["Từ tôi đang học", learned()], ["Từ giới trẻ", BY_LV[8]], ["HSK 1", BY_LV[1]], ["HSK 2", BY_LV[2]], ["HSK 3", BY_LV[3]]];
 
@@ -124,6 +124,7 @@ function videoHome() {
   VIDEOS.forEach(v => (groups[v[3]] ||= []).push(v));
   app.innerHTML = `<div class="stack"><h1>Video</h1><h2>Video từ vựng</h2><p class="muted">Mỗi từ là một cảnh ngắn có hình, giọng đọc và câu ví dụ, tự chạy như lướt video. Mỗi lượt 10 từ.</p>
     <div class="row">${sets.map(([n, ws], i) => `<button class="btn" data-v="${i}" ${ws.length ? "" : "disabled"}>${n}</button>`).join("")}</div>
+    <h2 class="gap">Hoạt hình tiếng Trung</h2><p class="muted">Có nút nghe lại 5 giây, chạy chậm và chỗ ghi từ nghe được.</p><div class="row"><a class="btn main" href="#hoathinh">Chọn hoạt hình</a><a class="btn" href="#nghe">Nghe thụ động</a></div>
     <h2 class="gap">Video thật trên YouTube</h2><p class="muted">Video của các kênh dạy tiếng Trung, cần có mạng. Nghe lần đầu không cần hiểu hết.</p><div id="yt"></div>
     ${Object.entries(groups).map(([g, vs]) => `<h3>${g}</h3><ul class="list">${vs.map(v => `<li class="vid"><span><b>${esc(v[1])}</b><span class="muted">${esc(v[2])}</span></span><span class="row"><button class="btn" data-yt="${v[0]}">Xem ở đây</button><a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${v[0]}">Mở YouTube</a></span></li>`).join("")}</ul>`).join("")}</div>`;
   // Từ có hình được xếp trước cho dễ nhớ
@@ -145,7 +146,7 @@ function chatPage(n) {
     return;
   }
   setFont();
-  app.innerHTML = `<div class="study stack"><nav class="crumbs"><a href="#chat">Đoạn chat</a> / <span>${c.vi}</span></nav><h1><span class="hz" lang="zh-CN">${c.t}</span></h1><p class="muted">${esc(c.about)}. Từ màu xanh là từ giới trẻ. Bấm vào từ để xem pinyin.</p>
+  app.innerHTML = `<div class="study stack"><nav class="crumbs"><a href="#chat">Đoạn chat</a> / <span>${c.vi}</span></nav><h1><span class="hz" lang="zh-CN">${c.t}</span></h1><p class="muted">${esc(c.about)}. <span class="newkey">Từ tô vàng</span> là từ giới trẻ. Bấm vào từ để xem pinyin.</p>
     <div class="row"><button class="btn" id="py">Hiện pinyin</button><button class="btn" id="tr">Hiện bản dịch</button></div><div class="chat" id="chat" aria-live="polite"></div>
     <div class="row" id="ctl"><button class="btn main big" id="nx">Tin tiếp theo</button><button class="btn" id="auto">Tự chạy</button></div><div id="end"></div></div>`;
   let i = 0; const box = $("#chat");

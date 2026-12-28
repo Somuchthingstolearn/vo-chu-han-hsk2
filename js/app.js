@@ -54,8 +54,8 @@ const KEY = "vo-chu-han-v1", GAPS = [0, 1, 2, 4, 8, 16, 35, 70]; // số ngày c
 const DEFAULTS = { perDay: 6, deck: "28", font: "kai", rate: 0.8, auto: true };
 const fresh = () => ({ words: {}, log: {}, gram: {}, game: {}, hist: [], ses: [], last: "", book: 1, set: { ...DEFAULTS } });
 // Tên các phần học trong nhật ký
-const ACTS = { bai: "Bài hằng ngày", moi: "Học từ mới", ca: "Ôn cả bài", flash: "Flashcard", match: "Ghép hình, ghép cặp", mean: "Nhìn chữ, chọn nghĩa", hanzi: "Chọn chữ Hán", pin: "Nhìn chữ, chọn pinyin", audio: "Nghe, chọn chữ", cloze: "Điền từ vào câu", type: "Gõ pinyin", wrong: "Ôn từ hay sai", gram: "Nhận nghĩa ngữ pháp", fix: "Sửa lỗi ngữ pháp", order: "Sắp xếp câu", write: "Tự viết câu", stroke: "Tập viết theo nét", conf: "Phân biệt chữ dễ nhầm", game: "Game gõ chữ", doc: "Bài đọc", chat: "Đoạn chat", hieu: "Đã hiểu ngữ pháp" };
-const HIST_MAX = 400, isPlace = h => typeof h === "string" && /^(|chat\/\d{1,3}|lib\/[1-8]\/(tu|np)(\/\d{1,4})?)$/.test(h);
+const ACTS = { bai: "Bài hằng ngày", moi: "Học từ mới", ca: "Ôn cả bài", flash: "Flashcard", match: "Ghép hình, ghép cặp", mean: "Nhìn chữ, chọn nghĩa", hanzi: "Chọn chữ Hán", pin: "Nhìn chữ, chọn pinyin", audio: "Nghe, chọn chữ", cloze: "Điền từ vào câu", type: "Gõ pinyin", wrong: "Ôn từ hay sai", gram: "Nhận nghĩa ngữ pháp", fix: "Sửa lỗi ngữ pháp", order: "Sắp xếp câu", write: "Tự viết câu", stroke: "Tập viết theo nét", conf: "Phân biệt chữ dễ nhầm", game: "Game gõ chữ", doc: "Bài đọc", xem: "Xem truyện hoạt hình", nen: "Nghe nền", phan: "Phản xạ nhanh", viet: "Nghe rồi viết", hinh: "Hoạt hình YouTube", chat: "Đoạn chat", hieu: "Đã hiểu ngữ pháp" };
+const HIST_MAX = 400, isPlace = h => typeof h === "string" && /^(|nghe(\/\d{1,2})?|chat\/\d{1,3}|lib\/[1-8]\/(tu|np)(\/\d{1,4})?)$/.test(h);
 // Chỉ nhận dữ liệu đúng dạng, vì tệp nhập vào có thể hỏng
 function sanitize(d) {
   const out = fresh(), num = (x, lo, hi) => Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : lo;
@@ -71,6 +71,7 @@ function sanitize(d) {
     if (x && Object.hasOwn(ACTS, x.k) && isPlace(x.h) && x.t > 0) out.hist.push({ t: num(x.t, 0, 8e15), k: x.k, h: x.h, a: num(x.a, 0, 1e5), ok: num(x.ok, 0, 1e5), n: num(x.n, 0, 1e5) });
   if (isPlace(d?.last)) out.last = d.last;
   out.ses = typeof cleanSes === "function" ? cleanSes(d?.ses) : d?.ses || []; // lúc mở trang, resume.js lọc lại sau
+  out.hear = typeof cleanHear === "function" ? cleanHear(d?.hear) : d?.hear; // như trên, listen.js lọc
   if (d && !d.book) { // trước 12/2026, bài từ vựng HSK 1–3 đánh số khác: giữ nhật ký nhưng bỏ số bài cũ
     const fix = h => h.replace(/^(lib\/[1-3]\/tu)\/\d+$/, "$1");
     out.hist.forEach(x => { x.h = fix(x.h); }); if (fix(out.last) !== out.last) out.last = "";
@@ -155,11 +156,11 @@ function findVoice() {
   voice = v.find(x => /tingting|xiaoxiao|google/i.test(x.name)) || v[0] || null;
 }
 findVoice(); synth?.addEventListener?.("voiceschanged", findVoice);
-function speak(text) {
+function speak(text, rate = S.set.rate) {
   if (!synth) return;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "zh-CN"; u.rate = S.set.rate; if (voice) u.voice = voice;
+  u.lang = "zh-CN"; u.rate = rate; if (voice) u.voice = voice;
   synth.speak(u);
 }
 const autoSpeak = t => S.set.auto && speak(t);
@@ -574,6 +575,8 @@ const GAMES = [
     ["错", "Ôn từ hay sai", "Chỉ gồm từ bạn từng trả lời sai.", () => { act("wrong"); runSession(shuffle(wrongs()).slice(0, 12).map((w, i) => ({ w, type: i % 2 ? "hanzi" : "mean" })), summary); }, "wrong", () => wrongs().length],
   ]],
   ["Nghe và phát âm", [
+    ["闻", "Nghe thụ động", "Truyện hoạt hình, nghe nền và nói theo.", () => go("nghe")],
+    ["快", "Phản xạ nhanh", "Nghe một câu, chọn nghĩa trong 6 giây.", () => startReact(reactPool()), "phan"],
     ["听", "Nghe, chọn chữ", "Nối âm thanh với mặt chữ, 12 câu.", () => quiz("audio"), "audio"],
     ["读", "Nhìn chữ, chọn pinyin", "Đọc đúng âm và thanh điệu, 12 câu.", () => quiz("pin"), "pin"],
     ["拼", "Gõ như bàn phím Mac", "Gõ xue2xi2 rồi chọn 学习, 10 câu.", () => { act("type"); runSession(pool(10).map(w => ({ type: "type", w })), summary); }, "type"],
@@ -733,21 +736,22 @@ function gramFrame(g) {
   return `<section class="gframe" aria-label="Cấu trúc"><h2 class="gft">Cấu trúc</h2>${rows.map(r => `<div class="frow">${r.label ? `<span class="flab">${esc(r.label)}</span>` : ""}<span class="fform">${r.html}</span>${r.eg ? `<button class="feg" data-say="${esc(onlyHan(r.eg))}">${ICON.say}<span class="hz" lang="zh-CN">${esc(r.eg.split(" ")[0])}</span><i>${esc(r.eg.split(" ").slice(1).join(" "))}</i><small>${esc(gramVi(r.eg.split(" ")[0]))}</small></button>` : ""}</div>`).join("")}</section>`;
 }
 // Tự gõ lại cả câu bằng chữ Hán hoặc pinyin; từ nào gõ đúng thì hiện ra, phần cấu trúc giữ màu
-function startWrite(list, from) {
-  act("write");
+function startWrite(list, from, ear) { // ear: chỉ nghe, không cho xem nghĩa trước
+  act(ear ? "viet" : "write");
   runRounds(list, (box, w, done) => {
-    const mk = w.g && gramMark(w.g, w.s); let help = 0, over = false; setFont();
-    box.innerHTML = `<p class="muted" style="text-align:center">Gõ pinyin rồi chọn chữ để viết câu này</p><div class="q"><p class="mean">${esc(w.sm)}</p>${w.g ? gramHint(w.g, w.s) : ""}</div>
-      <div class="wline" id="wl" lang="zh-CN"></div><input class="pyin" id="wi" aria-label="Viết cả câu" placeholder="ví dụ: ${esc(letters(w.sp[0]))}…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div id="ime"></div>
-      <div class="ans" aria-live="polite" style="margin-top:1rem"><div class="row"><button class="btn" id="wh">Gợi ý một từ</button><button class="btn" id="wx">Xem đáp án</button></div></div>`;
+    const text = w.s.join(""), mk = w.g && gramMark(w.g, w.s); let help = 0, over = false; setFont();
+    box.innerHTML = `<p class="muted" style="text-align:center">${ear ? "Nghe rồi gõ pinyin, chọn chữ để viết lại câu" : "Gõ pinyin rồi chọn chữ để viết câu này"}</p><div class="q">${ear ? `<div class="row" style="justify-content:center"><button class="btn big" id="e1">Nghe lại</button><button class="btn big" id="e2">Nghe chậm</button></div><p class="mean" id="em" ${voice ? "hidden" : ""}>${esc(w.sm)}</p>` : `<p class="mean">${esc(w.sm)}</p>`}${w.g ? gramHint(w.g, w.s) : ""}</div>
+      <div class="wline" id="wl" lang="zh-CN"></div><input class="pyin" id="wi" aria-label="Viết cả câu" placeholder="${ear ? "gõ pinyin bạn nghe được" : `ví dụ: ${esc(letters(w.sp[0]))}…`}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div id="ime"></div>
+      <div class="ans" aria-live="polite" style="margin-top:1rem"><div class="row">${ear && voice ? `<button class="btn" id="wm">Hiện nghĩa</button>` : ""}<button class="btn" id="wh">Gợi ý một từ</button><button class="btn" id="wx">Xem đáp án</button></div></div>`;
     const inp = $("#wi", box);
     const end = ok => { over = true; inp.disabled = true; $("#ime", box).remove(); draw(w.s.length); finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? help ? "Viết xong rồi, có dùng gợi ý" : "Viết đúng rồi" : "Xem lại câu mẫu nhé"}</p>${sentBox(w)}${w.g ? gramNote(w.g) : ""}`, ok && !help, done); autoSpeak(w.s.join("")); };
     const draw = n => { $("#wl", box).innerHTML = w.s.map((t, i) => { const h = onlyHan(t); return h ? `<span class="wt ${mk ? mk[i].cls : ""} ${i < n ? "" : "off"}"><i>${i < n || i < help ? esc(w.sp[i]) : ""}</i><span class="hz">${i < n ? mk ? mk[i].html : esc(t) : "＿".repeat(h.length)}</span></span>` : `<span class="hz">${esc(t)}</span>`; }).join(""); };
     const written = () => inp.value.match(/^[^\p{Script=Latin}]*/u)[0]; // phần đã chọn thành chữ
     const check = () => { if (over) return; const r = eatSentence(written(), w), all = eatSentence(inp.value, w); draw(r.n); if (r.done || all.done && w.s.slice(r.n).every(t => !onlyHan(t))) end(true); };
-    attachIme(inp, $("#ime", box), { onChange: check, words: w.s.map((t, i) => ({ h: onlyHan(t), p: letters(w.sp[i]) && w.sp[i], m: "" })).filter(x => x.h && x.p) });
+    attachIme(inp, $("#ime", box), { onChange: check, words: w.s.map((t, i) => ({ h: onlyHan(t), p: letters(w.sp[i]) && w.sp[i], m: "", top: ear })).filter(x => x.h && x.p) });
     on("#wh", () => { help = Math.min(w.s.length, Math.max(help, eatSentence(written(), w).n) + 1); check(); inp.focus(); }, box);
     on("#wx", () => end(false), box);
+    if (ear) { on("#e1", () => speak(text), box); on("#e2", () => speak(text, 0.5), box); on("#wm", b => { $("#em", box).hidden = false; b.remove(); }, box); speak(text); }
     draw(0); inp.focus({ preventScroll: true });
   }, null, { from });
 }
@@ -863,7 +867,7 @@ function enter() {
   if (!history.state?.s) try { history.pushState({ s: 1 }, ""); } catch { /* vẫn thoát được bằng route */ }
 }
 function exit() { cur = null; stopPlay(); synth?.cancel(); busy = false; keyHandler = null; history.state?.s ? history.back() : route(); }
-const parentOf = h => { const a = h.replace("#", "").split("/"); return a[0] === "lib" && a.length > 1 ? (a.length > 3 ? a.slice(0, 3).join("/") : a[2] === "tatca" ? `lib/${a[1]}/tu` : "lib") : a[0] === "chat" && a[1] ? "chat" : TAB[a[0]] || "home"; };
+const parentOf = h => { const a = h.replace("#", "").split("/"); return a[0] === "lib" && a.length > 1 ? (a.length > 3 ? a.slice(0, 3).join("/") : a[2] === "tatca" ? `lib/${a[1]}/tu` : "lib") : ["chat", "nghe", "hoathinh"].includes(a[0]) && a[1] ? a[0] : a[0] === "hoathinh" ? "nghe" : TAB[a[0]] || "home"; };
 function goBack() {
   if (dlg.open) return dlg.close();
   if (overlay) return exit();
@@ -875,8 +879,8 @@ window.addEventListener("popstate", () => {
   if (location.hash !== trail.at(-1)) return; // sang trang khác thì hashchange lo
   if (history.state?.s) { if (!overlay) history.back(); } else if (overlay) route();
 });
-const PAGES = { home, nhatky: () => journal(), practice, read, lib: (...a) => library(...a), book: () => library(), settings: () => settings(), ghep: () => matchHome(), video: () => videoHome(), chat: (...a) => chatPage(...a) };
-const TAB = { nhatky: "practice", ghep: "practice", video: "practice", chat: "practice", book: "lib" };
+const PAGES = { home, nhatky: () => journal(), practice, read, lib: (...a) => library(...a), book: () => library(), settings: () => settings(), ghep: () => matchHome(), video: () => videoHome(), chat: (...a) => chatPage(...a), nghe: (...a) => listenPage(...a), hoathinh: (...a) => toonPage(...a) };
+const TAB = { nghe: "practice", hoathinh: "practice", nhatky: "practice", ghep: "practice", video: "practice", chat: "practice", book: "lib" };
 function route() {
   const [name, ...rest] = decodeURIComponent(location.hash.slice(1)).split("/"), p = Object.hasOwn(PAGES, name) ? name : "home";
   overlay = false; busy = false; cur = null; keyHandler = null; synth?.cancel(); stopPlay(); if (dlg.open) dlg.close();

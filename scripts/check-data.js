@@ -1,8 +1,8 @@
 // Kiểm tra dữ liệu: node scripts/check-data.js
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const src = ["extra", "data-hsk2", "data-hsk1", "data-hsk3", "data-hsk4", "data-hsk5", "data-hsk6", "data-hsk7", "examples-hsk1", "examples-hsk3", "data-slang", "pictures", "scenes", "grammar", "grammar-marks", "grammar-frames", "book-extra", "grammar-vi"].map(f => fs.readFileSync(path.join(__dirname, "../js", f + ".js"), "utf8")).join("\n");
-const { HSK2_RAW, HSK1_RAW, TOPICS, CONFUSE, READINGS, SYNONYMS, HSK_RAW, HSK_EX, GRAMMAR, SLANG_TOPICS, CHATS, PICS, VIDEOS, SCENES, HSK1_EX, GRAM_PY, GRAM_MARK, GRAM_FRAME, BOOK_EXTRA, GRAM_VI } =
-  vm.runInNewContext(src + "\n;({HSK2_RAW,HSK1_RAW,TOPICS,CONFUSE,READINGS,SYNONYMS,HSK_RAW,HSK_EX,GRAMMAR,SLANG_TOPICS,CHATS,PICS,VIDEOS,SCENES,HSK1_EX,GRAM_PY,GRAM_MARK,GRAM_FRAME,BOOK_EXTRA,GRAM_VI})");
+const src = ["extra", "data-hsk2", "data-hsk1", "data-hsk3", "data-hsk4", "data-hsk5", "data-hsk6", "data-hsk7", "examples-hsk1", "examples-hsk3", "data-slang", "pictures", "stories", "scenes", "grammar", "grammar-marks", "grammar-frames", "book-extra", "grammar-vi"].map(f => fs.readFileSync(path.join(__dirname, "../js", f + ".js"), "utf8")).join("\n");
+const { HSK2_RAW, HSK1_RAW, TOPICS, CONFUSE, READINGS, SYNONYMS, HSK_RAW, HSK_EX, GRAMMAR, SLANG_TOPICS, CHATS, PICS, VIDEOS, STORIES, TOONS, SCENES, HSK1_EX, GRAM_PY, GRAM_MARK, GRAM_FRAME, BOOK_EXTRA, GRAM_VI } =
+  vm.runInNewContext(src + "\n;({HSK2_RAW,HSK1_RAW,TOPICS,CONFUSE,READINGS,SYNONYMS,HSK_RAW,HSK_EX,GRAMMAR,SLANG_TOPICS,CHATS,PICS,VIDEOS,STORIES,TOONS,SCENES,HSK1_EX,GRAM_PY,GRAM_MARK,GRAM_FRAME,BOOK_EXTRA,GRAM_VI})");
 let bad = 0;
 const err = m => { bad++; console.log("LỖI:", m); };
 const clean = s => s.replace(/[^\p{Script=Han}]/gu, "");
@@ -84,6 +84,8 @@ HSK1_EX.trim().split("\n").forEach(l => { const [h, a, b, c] = l.split("|"); if 
 Object.keys(SCENES).filter(k => !/^\d-/.test(k)).forEach(k => every.has(k.split(":")[0]) || err("cảnh cho từ không có trong web: " + k));
 Object.keys(PICS).forEach(h => every.has(h) || err("hình cho từ không có trong web: " + h));
 if (new Set(VIDEOS.map(v => v[0])).size !== VIDEOS.length) err("video trùng");
+if (new Set(TOONS.map(v => v[0])).size !== TOONS.length) err("hoạt hình trùng");
+STORIES.forEach(s => s.lines.forEach((l, i) => { pairOk(l[1], l[2], `truyện ${s.t} câu ${i + 1}`); if (l.length !== 4 || !s.cast[l[0]] || !l[3]) err(`truyện ${s.t} câu ${i + 1}`); }));
 const gk = new Set();
 GRAMMAR.forEach(g => {
   if (g.length !== 6 || !g[5].length) err("ngữ pháp: " + g[2]);

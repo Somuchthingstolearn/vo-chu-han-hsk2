@@ -7,6 +7,7 @@ const WEEKDAY = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu
 // "lib/2/tu/5" -> tên bài; trả về null nếu bài không còn
 function placeOf(h) {
   const [p, lv, part, n] = h.split("/");
+  if (p === "nghe") return lv && !STORIES[lv - 1] ? null : { name: lv ? STORIES[lv - 1].vi : "Nghe thụ động", sub: "" };
   if (p === "chat") return CHATS[lv - 1] ? { name: "Đoạn chat", sub: "" } : null;
   if (p !== "lib" || !BY_LV[lv]) return null;
   if (!n) return { name: `${part === "np" ? "Ngữ pháp " : ""}${NAME(lv)}`, sub: "" };
