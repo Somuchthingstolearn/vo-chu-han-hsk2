@@ -1,8 +1,8 @@
 // Kiểm tra dữ liệu: node scripts/check-data.js
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const src = ["extra", "data-hsk2", "data-hsk1", "data-hsk3", "data-hsk4", "data-hsk5", "data-hsk6", "data-hsk7", "grammar"].map(f => fs.readFileSync(path.join(__dirname, "../js", f + ".js"), "utf8")).join("\n");
-const { HSK2_RAW, HSK1_RAW, TOPICS, CONFUSE, READINGS, SYNONYMS, HSK_RAW, GRAMMAR } =
-  vm.runInNewContext(src + "\n;({HSK2_RAW,HSK1_RAW,TOPICS,CONFUSE,READINGS,SYNONYMS,HSK_RAW,GRAMMAR})");
+const src = ["extra", "data-hsk2", "data-hsk1", "data-hsk3", "data-hsk4", "data-hsk5", "data-hsk6", "data-hsk7", "examples-hsk1", "examples-hsk3", "data-slang", "pictures", "scenes", "grammar", "grammar-marks"].map(f => fs.readFileSync(path.join(__dirname, "../js", f + ".js"), "utf8")).join("\n");
+const { HSK2_RAW, HSK1_RAW, TOPICS, CONFUSE, READINGS, SYNONYMS, HSK_RAW, HSK_EX, GRAMMAR, SLANG_TOPICS, CHATS, PICS, VIDEOS, SCENES, HSK1_EX, GRAM_PY, GRAM_MARK } =
+  vm.runInNewContext(src + "\n;({HSK2_RAW,HSK1_RAW,TOPICS,CONFUSE,READINGS,SYNONYMS,HSK_RAW,HSK_EX,GRAMMAR,SLANG_TOPICS,CHATS,PICS,VIDEOS,SCENES,HSK1_EX,GRAM_PY,GRAM_MARK})");
 let bad = 0;
 const err = m => { bad++; console.log("LỖI:", m); };
 const clean = s => s.replace(/[^\p{Script=Han}]/gu, "");
@@ -45,6 +45,32 @@ for (const [lv, raw] of Object.entries(HSK_RAW)) raw.trim().split("\n").forEach(
   ids.add(id);
   if (/[\p{Script=Han}]/u.test(hv)) err(`HSK ${lv} thiếu Hán Việt: ${l}`);
 });
+const h3 = new Set(HSK_RAW[3].trim().split("\n").map(l => l.split("|").slice(0, 2).join("|"))), ex = HSK_EX[3].trim().split("\n");
+ex.forEach(l => {
+  const r = l.split("|"), t = (r[3] || "").split(" ").map(clean);
+  if (r.length !== 6 || !r.every(Boolean)) return err("ví dụ HSK 3 thiếu cột: " + l);
+  if (!h3.delete(r[0] + "|" + r[1])) err("ví dụ HSK 3 thừa: " + r[0]);
+  if (!t.includes(r[0])) err("ví dụ HSK 3 không chứa từ: " + r[0]);
+  pairOk(r[3], r[4], "ví dụ HSK 3 " + r[0]);
+});
+h3.forEach(x => err("HSK 3 chưa có ví dụ: " + x));
+const sl = HSK_RAW[8].trim().split("\n").map(l => l.split("|")[0]);
+HSK_EX[8].trim().split("\n").forEach((l, i) => {
+  const r = l.split("|");
+  if (r.length !== 6 || !r.every(Boolean) || r[0] !== sl[i] || !r[3].split(" ").map(clean).includes(r[0])) return err("từ giới trẻ: " + l);
+  pairOk(r[3], r[4], r[0]);
+});
+if (SLANG_TOPICS.reduce((a, t) => a + t[1], 0) !== sl.length) err("số từ theo chủ đề giới trẻ không khớp");
+CHATS.forEach(c => { if (c.ask.length !== 4) err("câu hỏi đoạn chat " + c.t); c.lines.forEach(l => pairOk(l[1], l[2], "đoạn chat " + c.t)); });
+const every = new Set([...all, ...Object.values(HSK_RAW).flatMap(r => r.trim().split("\n").map(l => l.split("|")[0]))]);
+{ const all = new Set(GRAMMAR.flatMap(g => g[5].map(e => e[0].replace(/ /g, "")))), hanRun = /\p{Script=Han}+/gu;
+  Object.keys(GRAM_MARK).forEach(k => { if (!all.has(k)) err("câu tô màu không có trong ngữ pháp: " + k); });
+  GRAMMAR.forEach(g => { [g[2], g[4]].forEach(t => (t.match(hanRun) || []).forEach(r => { if (!GRAM_PY[r]) err("thiếu pinyin: " + r); }));
+    g[5].forEach(e => { const t = e[0].replace(/ /g, ""); if (!GRAM_MARK[t] && !(g[2].match(hanRun) || []).some(r => t.includes(r))) err("chưa tô cấu trúc: " + t); }); }); }
+HSK1_EX.trim().split("\n").forEach(l => { const [h, a, b, c] = l.split("|"); if (!c || !every.has(h) || a.split(" ").length !== b.split(" ").length || !a.split(" ").includes(h)) err("ví dụ HSK 1 sai: " + l); });
+Object.keys(SCENES).filter(k => !/^\d-/.test(k)).forEach(k => every.has(k.split(":")[0]) || err("cảnh cho từ không có trong web: " + k));
+Object.keys(PICS).forEach(h => every.has(h) || err("hình cho từ không có trong web: " + h));
+if (new Set(VIDEOS.map(v => v[0])).size !== VIDEOS.length) err("video trùng");
 const gk = new Set();
 GRAMMAR.forEach(g => {
   if (g.length !== 6 || !g[5].length) err("ngữ pháp: " + g[2]);
@@ -52,5 +78,5 @@ GRAMMAR.forEach(g => {
   gk.add(g[0] + g[2]);
   g[5].forEach(e => pairOk(e[0], e[1], "ngữ pháp " + g[2]));
 });
-console.log(bad ? `${bad} lỗi` : `Dữ liệu ổn: ${h1.length} từ HSK 1, ${rows.length} từ HSK 2, ${high} từ HSK 3–9, ${GRAMMAR.length} bài ngữ pháp, ${READINGS.length} bài đọc`);
+console.log(bad ? `${bad} lỗi` : `Dữ liệu ổn: ${h1.length} từ HSK 1, ${rows.length} từ HSK 2, ${high - sl.length} từ HSK 3–9, ${sl.length} từ giới trẻ, ${CHATS.length} đoạn chat, ${Object.keys(PICS).length + Object.keys(SCENES).length} hình và cảnh, ${ex.length} câu ví dụ HSK 3, ${GRAMMAR.length} bài ngữ pháp, ${READINGS.length} bài đọc`);
 process.exit(bad ? 1 : 0);

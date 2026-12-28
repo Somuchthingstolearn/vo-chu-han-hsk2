@@ -1,0 +1,74 @@
+== 约饭|Rủ đi ăn|🍲|小林 rủ 小美 đi ăn lẩu
+小林|宝子， 晚上 干饭 吗？|Cưng ơi, tối đi ăn không?
+我|吃 什么？|Ăn gì?
+小林|火锅！ 学校 旁边 的 网红 店。|Lẩu! Quán nổi trên mạng cạnh trường ấy.
+我|会 不 会 踩雷 啊？|Có dính quán dở không đấy?
+小林|我 吃 过， 不烧心， 绝了！|Mình ăn rồi, yên tâm, đỉnh lắm!
+我|好， 安排！ 几 点？|Được, triển! Mấy giờ?
+小林|六 点。 不要 放鸽子 哦{o}！|6 giờ. Đừng cho mình leo cây nhé!
+?Hai bạn hẹn lúc mấy giờ?|6 giờ|7 giờ|8 giờ
+== 早八|Tiết 8 giờ sáng|😴|Nhắn tin lúc nửa đêm
+小王|你 睡 了 吗？|Bạn ngủ chưa?
+我|没有， 我 在 追剧。|Chưa, mình đang cày phim.
+小王|明天 有 早八 啊！|Mai có tiết 8 giờ sáng đấy!
+我|什么？ 我 忘 了！ 崩溃…|Hả? Mình quên mất! Sụp đổ...
+小王|别 熬夜 了， 快 睡 吧。|Đừng thức khuya nữa, ngủ mau đi.
+我|好 的， 你 也 早点儿 睡。|Ừ, bạn cũng ngủ sớm nhé.
+小王|晚安{wǎn'ān}！ 明天 见。|Ngủ ngon! Mai gặp.
+?Vì sao "tôi" hoảng?|Quên mai có tiết 8 giờ sáng|Phim hết hay|Mất điện thoại
+== 心动|Rung động|💗|Kể với bạn thân về một người mới gặp
+我|闺蜜， 我 好像 心动 了。|Bạn thân ơi, hình như mình rung động rồi.
+小美|真 的？ 他 是 谁？|Thật á? Ai vậy?
+我|我们 班 的 学霸。|Học bá lớp mình.
+小美|他 颜值 怎么样？|Nhan sắc thế nào?
+我|很 高！ 他 还 秒回 我 的 信息{xìnxī}。|Cao lắm! Cậu ấy còn trả lời tin nhắn mình ngay.
+小美|那 你 快 表白 啊！|Thế thì tỏ tình mau!
+我|不行， 我 社恐…|Không được, mình ngại giao tiếp...
+小美|加油， 我 等 你 官宣！|Cố lên, mình đợi bạn công khai!
+?Người mà "tôi" thích là ai?|Học bá trong lớp|Đồng nghiệp|Người nổi tiếng trên mạng
+== 打工人|Dân làm thuê|💼|Hai đồng nghiệp nhắn nhau buổi chiều
+小李|你 在 干 什么？|Đang làm gì đấy?
+我|我 在 摸鱼。|Mình đang lười trộm.
+小李|老板{lǎobǎn} 说 今天 要 加班。|Sếp bảo hôm nay phải tăng ca.
+我|又 加班？ 太 离谱 了！|Lại tăng ca? Vô lý quá!
+小李|我们 就 是 牛马。|Tụi mình đúng là trâu ngựa.
+我|心累， 我 想 跳槽。|Mệt lòng ghê, mình muốn nhảy việc.
+小李|先 去 喝 杯 奶茶 吧。|Đi uống cốc trà sữa trước đã.
+?Hôm nay họ phải làm gì?|Tăng ca|Đi du lịch|Nghỉ việc
+== 网购|Mua hàng trên mạng|🛍️|Khoe đồ vừa mua
+小美|看， 我 新 买 的 包！|Nhìn này, túi mình mới mua!
+我|好看！ 多少 钱？|Đẹp! Bao nhiêu tiền?
+小美|五十 块， 还 包邮。|50 tệ, còn miễn phí giao hàng.
+我|这么 便宜？ 性价比 太 高 了。|Rẻ thế? Đáng tiền quá.
+小美|我 发 给 你 看看。|Mình gửi cho bạn xem nhé.
+我|完了{wánle}， 我 被 种草 了。|Thôi xong, mình muốn mua rồi.
+小美|快 下单， 明天 就 贵 了！|Chốt đơn mau, mai là đắt đấy!
+?Cái túi bao nhiêu tiền?|50 tệ|15 tệ|500 tệ
+== 第一次做饭|Lần đầu nấu ăn|🍳|Gửi ảnh món ăn cho bạn
+我|今天 我 自己 做 饭 了！|Hôm nay mình tự nấu ăn!
+小王|太 牛 了！ 做 了 什么？|Đỉnh quá! Nấu gì thế?
+我|你 看 照片。|Xem ảnh đi.
+小王|呃{è}… 这 是 什么？|Ờ... cái gì đây?
+我|鸡蛋 面条儿。 我 翻车 了。|Mì trứng. Mình làm hỏng rồi.
+小王|好 抽象 的 面条儿！|Bát mì kỳ quặc thật!
+我|别 笑 我！ 社死 了。|Đừng cười mình! Quê quá.
+小王|没事， 下 次 我 教 你。|Không sao, lần sau mình dạy cho.
+?Bạn ấy nấu món gì?|Mì trứng|Sủi cảo|Cơm rang
+== 找搭子|Tìm bạn học cùng|📚|Tin nhắn trong nhóm học tiếng Trung
+小林|有 人 想 做 学习 搭子 吗？|Có ai muốn làm bạn học cùng không?
+我|我！ 我 出来 冒泡 了。|Mình! Mình ngoi lên đây.
+小林|你 现在 学 什么？|Bạn đang học gì?
+我|汉语， 我 还是 小白。|Tiếng Trung, mình vẫn là lính mới.
+小林|没 关系{guānxi}， 每天 一起 打卡 吧。|Không sao, mỗi ngày cùng điểm danh nhé.
+我|好 啊， 你 真 靠谱！|Được, bạn đáng tin ghê!
+小林|加油， 不要 躺平 哦{o}！|Cố lên, đừng nằm thẳng nhé!
+?Họ hẹn nhau làm gì?|Mỗi ngày cùng điểm danh học bài|Đi ăn lẩu|Xem phim
+== 吃瓜|Hóng chuyện|🍉|Tin nóng trên mạng
+小美|快 看 热搜！|Xem hot search mau!
+我|怎么 了？ 我 来 吃瓜。|Sao thế? Mình tới hóng đây.
+小美|那个 男 明星{míngxīng} 塌房 了。|Nam minh tinh kia sụp đổ rồi.
+我|不 会 吧？ 我 是 他 的 粉丝！|Không thể nào? Mình là fan của anh ta!
+小美|大家 都 说 他 是 渣男。|Mọi người đều nói anh ta là trai tồi.
+我|我 破防 了…|Mình tổn thương quá...
+小美|别 难过， 我们 去 喝 奶茶。|Đừng buồn, tụi mình đi uống trà sữa.
+?Vì sao "tôi" buồn?|Thần tượng của mình dính bê bối|Trà sữa hết|Điện thoại hỏng

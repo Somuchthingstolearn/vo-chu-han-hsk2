@@ -1,5 +1,5 @@
 // Từ vựng HSK 3–9 được các tệp data-hsk3.js … data-hsk7.js nạp vào đây (7 là cấp 7–9)
-const HSK_RAW = {};
+const HSK_RAW = {}, HSK_EX = {}; // HSK_EX: mẹo nhớ và câu ví dụ
 
 // Các nhóm chữ dễ nhầm: chữ|pinyin|nghĩa|dấu hiệu nhận ra
 const CONFUSE = [

@@ -319,7 +319,7 @@ HSK_RAW[5] = `
 制定|zhìdìng|chế định|lập ra, ban hành (luật, kế hoạch)|
 利润|lìrùn|lợi nhuận|lợi nhuận|利潤
 实力|shílì|thực lực|thực lực|實力
-欧洲|Oūzhōu|âu châu|châu Âu|歐洲
+欧洲|Ōuzhōu|âu châu|châu Âu|歐洲
 社区|shèqū|xã khu|khu dân cư, cộng đồng|社區
 直|zhí|trực|thẳng|
 保险|bǎoxiǎn|bảo hiểm|bảo hiểm; chắc chắn, an toàn|保險
