@@ -115,15 +115,15 @@ function gramList(lv) {
   on("#gw", () => startWrite(shuffle(gs.flatMap(gramSents0)).slice(0, 6)));
   on("#go", () => startOrder(shuffle(gramSents(gs)).slice(0, 8)));
 }
-const exBox = g => { const l = gramSents0(g); return `<div class="gex"><div class="row"><h2>Ví dụ</h2><button class="link" data-hidepy aria-pressed="false">Ẩn pinyin</button></div>${l.map(sentBox).join("")}</div>`; };
+const exBox = g => { const l = gramSents0(g); return `<div class="gex"><div class="row"><h2>Ví dụ</h2>${gramKeyNote(l.flatMap(x => gramMark(g, x.s)))}<button class="link" data-hidepy aria-pressed="false">Ẩn pinyin</button></div>${l.map(sentBox).join("")}</div>`; };
 document.addEventListener("click", e => { const b = e.target.closest("[data-hidepy]"); if (!b) return; const h = b.closest(".gex").classList.toggle("nopy"); b.textContent = h ? "Hiện pinyin" : "Ẩn pinyin"; b.setAttribute("aria-pressed", h); });
 function gramPage(lv, n) {
   const gs = gramOf(lv), g = gs[n - 1], key = gramKey(g), sents = gramSents([g]);
   app.innerHTML = `<article class="study stack">${crumbs(["Thư viện", "#lib"], [NAME(lv), `#lib/${lv}/np`], ["Ngữ pháp " + n])}
-    <h1 class="gtitle">${gramPat(g)}</h1><p class="mean">${esc(g[3])}</p>
+    <h1 class="gmean">${esc(g[3])}</h1>${gramFrame(g)}${gramNote(g)}
     ${exBox(g)}
     <div class="row" style="padding-top:1rem"><button class="btn main" id="ok"></button>${sents.length ? `<button class="btn" id="ord">Ghép lại câu</button>` : ""}<button class="btn" id="wri">Tự viết câu</button></div>
-    <div class="row" style="justify-content:space-between;padding-top:1rem">${n > 1 ? `<a class="btn" href="#lib/${lv}/np/${n - 1}">Bài trước</a>` : "<span></span>"}${n < gs.length ? `<a class="btn" href="#lib/${lv}/np/${n + 1}">Bài sau</a>` : ""}</div>${cornerNote(g, gramSents0(g).map(x => x.s))}</article>`;
+    <div class="row" style="justify-content:space-between;padding-top:1rem">${n > 1 ? `<a class="btn" href="#lib/${lv}/np/${n - 1}">Bài trước</a>` : "<span></span>"}${n < gs.length ? `<a class="btn" href="#lib/${lv}/np/${n + 1}">Bài sau</a>` : ""}</div></article>`;
   const label = () => { $("#ok").textContent = S.gram[key] ? "✓ Đã hiểu (bấm để bỏ)" : "Đánh dấu đã hiểu"; };
   on("#ok", () => { S.gram[key] ? delete S.gram[key] : S.gram[key] = 1; save(); label(); });
   on("#ord", () => startOrder(sents)); on("#wri", () => startWrite(gramSents0(g)));
@@ -140,7 +140,7 @@ function startGrammar(gs) {
       if (used || !opts[i]) return; used = true;
       const ok = opts[i] === g;
       btns.forEach((b, j) => { b.disabled = true; if (opts[j] === g) { b.classList.add("good"); $(".mark", b).textContent = "✓"; } else if (j === i) { b.classList.add("bad"); $(".mark", b).textContent = "✗"; } });
-      finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? "Đúng rồi" : "Chưa đúng, xem lại nhé"}</p>${exBox(g)}${cornerNote(g, gramSents0(g).map(x => x.s))}`, ok, done);
+      finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? "Đúng rồi" : "Chưa đúng, xem lại nhé"}</p>${exBox(g)}${gramNote(g)}`, ok, done);
     };
     btns.forEach((b, i) => b.addEventListener("click", () => pick(i)));
     keyHandler = e => { if (/^[1-4]$/.test(e.key)) pick(+e.key - 1); };

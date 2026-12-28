@@ -44,6 +44,7 @@ Mạng chỉ cần cho nét chữ, hình minh họa, video và phông chữ giao
 | `js/topics.js` | Chủ đề của từng bài: HSK 1 và 3 xếp tay, HSK 4–9 xếp tự động |
 | `js/flash.js` | Flashcard ghi nhớ và icon thử nhanh |
 | `js/examples-hsk1.js` | Ví dụ HSK 1 và nghĩa ngắn dưới từng từ trong câu |
+| `js/grammar-frames.js` | Khung công thức, từ hay đi kèm và lỗi dễ sai của ngữ pháp |
 | `js/grammar-marks.js` | Pinyin và phần tô màu cấu trúc ngữ pháp |
 | `js/game.js` | Game chạy nhảy gõ chữ, 4 cấp |
 | `js/library.js` | Thư viện từ vựng và ngữ pháp |

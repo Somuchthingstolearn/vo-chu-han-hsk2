@@ -99,7 +99,7 @@ for f in ('grammar-1-4.txt', 'grammar-5-9.txt'):
         if l.startswith('== '): lv = int(l[3:]); continue
         if l.startswith('# '): cat = l[2:]; continue
         p = l.split('|')
-        if len(p) not in (5, 7, 9) or not all(p): errs.append('sai số cột: ' + l); continue
+        if len(p) < 5 or len(p) % 2 == 0 or not all(p): errs.append('sai số cột: ' + l); continue
         ex = [sent(p[i], p[0]) + [p[i+1]] for i in range(3, len(p), 2)]
         G.append([lv, cat, p[0], p[1], p[2], ex])
 # --- Mẹo nhớ và câu ví dụ HSK 3: cùng thứ tự với danh sách từ

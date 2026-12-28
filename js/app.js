@@ -155,12 +155,12 @@ function gramMark(g, s) {
     return new Set(han).size === 1 ? { cls: han[0], html: esc(t) } : { cls: "", html: [...t].map((c, i) => ks[i] ? `<b class="in ${ks[i]}">${c}</b>` : esc(c)).join("") };
   });
 }
-const gramPy = (r, g) => GRAM_PY_AT[g[2]]?.[r] || GRAM_PY[r] || "";
+const gramPy = (r, g) => GRAM_PY_AT[g[2]]?.[r] || GRAM_PY[r] || findWord(r)?.p || "";
 // Cấu trúc: mỗi chữ Hán là một ô tô màu có pinyin ở trên. Lời giải thích: pinyin đứng ngay cạnh chữ
 const gramPat = g => { let last = 0, out = ""; const p = g[2].replace(/ ?\((děi|liǎo)\)/, ""), txt = t => t.trim() ? `<span class="pn">${esc(t.trim())}</span>` : "";
   for (const m of p.matchAll(HAN_RUN)) { out += txt(p.slice(last, m.index)) + `<span class="pt"><i>${gramPy(m[0], g)}</i><span lang="zh-CN">${m[0]}</span></span>`; last = m.index + m[0].length; }
   return `<span class="gp">${out}${txt(p.slice(last))}</span>`; };
-const gramTip = g => esc(g[4]).replace(HAN_RUN, r => `<span class="ih"><span lang="zh-CN">${r}</span> <i>${gramPy(r, g)}</i></span>`);
+const gramTip = (g, t = g[4]) => esc(t).replace(HAN_RUN, r => `<span class="ih"><span lang="zh-CN">${r}</span> <i>${gramPy(r, g)}</i></span>`);
 // Ưu tiên từ trùng hẳn; không có mới tô từ dài hơn chứa nó
 const isKey = (t, h, all) => { const x = onlyHan(t); return !!h && (x === h || (!all.some(y => onlyHan(y) === h) && x.includes(h))); };
 // Bản gọn cho thẻ nhỏ, không có nút bên trong
@@ -558,13 +558,52 @@ function startConfuse() {
 }
 const gramSents0 = g => g[5].map(e => ({ s: e[0].split(" "), sp: e[1].split(" "), sm: e[2], g }));
 const gramSents = gs => gs.flatMap(gramSents0).filter(x => x.s.length >= 3);
-const gramKeyNote = s => `<p class="gnote"><span><b class="in key">Vàng</b> là cấu trúc</span>${s.some(m => m.cls === "slot" || m.html.includes("slot")) ? `<span><b class="in slot">Xanh</b> là phần thay bằng từ khác được</span>` : ""}</p>`;
-const gramHint = (g, s) => `<div class="ghint">${gramPat(g)}</div>${cornerNote(g, [s])}`;
-// Ghi chú gom vào một góc dưới màn hình, bấm để mở hoặc thu lại. Màn rộng còn chỗ trống bên cạnh nên mở sẵn
-let noteOpen = null;
-const cornerNote = (g, sents, tip = true) => `<details class="cnote" ${noteOpen ?? innerWidth >= 1200 ? "open" : ""}><summary>${ICON.more}<span>Ghi chú</span></summary><div class="cbody">${tip ? `<p>${gramTip(g)}</p>` : ""}${gramKeyNote(sents.flatMap(s => gramMark(g, s)))}<p class="muted">Bấm vào từ trong câu để nghe.</p></div></details>`;
-document.addEventListener("click", e => { const s = e.target.closest(".cnote summary"); if (s) noteOpen = !s.parentElement.open; });
-document.addEventListener("keydown", e => { const n = e.key === "Escape" && $(".cnote[open]"); if (n && !dlg.open) { n.open = noteOpen = false; } });
+const gramKeyNote = s => `<p class="gkey"><span><i class="key"></i>cấu trúc</span>${s.some(m => m.cls === "slot" || m.html.includes("slot")) ? `<span><i class="slot"></i>thay được</span>` : ""}</p>`;
+const gramHint = (g, s) => `<div class="ghint">${gramPat(g)}${gramKeyNote(gramMark(g, s))}</div>`;
+// Lưu ý: hiện thẳng trong bài, dưới khung cấu trúc; khi luyện tập thì hiện sau khi trả lời
+const gramNote = g => {
+  const err = GRAM_FRAME[gramKey(g)]?.e.split(" > "), line = (t, ok) => { const ws = t.split(" "); return `<p class="gerr ${ok ? "ok" : ""}"><b aria-label="${ok ? "Đúng" : "Sai"}">${ok ? "✓" : "✗"}</b><span><span class="hz" lang="zh-CN">${ws.join("")}</span><i>${ws.map(r => gramPy(r, g)).filter(Boolean).join(" ")}</i></span></p>`; };
+  const voc = gramWords(g);
+  return `<section class="lnote" aria-label="Lưu ý"><h2>Lưu ý</h2><div class="lcols"><section><h3>Cần nhớ</h3><p>${gramTip(g)}</p></section>
+    ${err?.length > 1 ? `<section><h3>Dễ sai</h3>${line(err[0])}${line(err[1], true)}${err[2] ? `<p class="gwhy">${gramTip(g, err[2])}</p>` : ""}</section>` : ""}</div>
+    ${voc.length ? `<section><h3>Từ hay đi kèm</h3><div class="gvoc">${voc.map(w => `<button data-word="${w.id}"><span class="hz" lang="zh-CN">${w.h}</span><i>${esc(w.p)}</i><span>${esc(parts(w.m)[0] || w.m)}</span></button>`).join("")}</div></section>` : ""}</section>`;
+};
+// Từ đi kèm: danh sách soạn sẵn, không có thì lấy từ trong cấu trúc và câu ví dụ
+const findWord = h => (BY_CHAR.get(h[0]) || []).find(x => x.h === h);
+const COMMON = new Set("我 你 他 她 它 我们 你们 他们 这 那 这个 那个 是 的 了 不 没 很 在 有 都 也 就 一 个 人 吗 呢 吧 说 去 来 要 会 得 地 着 过 和 上 里 到 给".split(" "));
+function gramWords(g) {
+  const f = GRAM_FRAME[gramKey(g)], pat = g[2].match(HAN_RUN) || [];
+  const list = f?.v ? f.v.split(" ") : [...pat.filter(r => r.length > 1 || !COMMON.has(r)), ...gramSents0(g).flatMap(x => x.s.map(onlyHan)).filter(h => h && !COMMON.has(h))];
+  return [...new Set(list)].map(findWord).filter(Boolean).slice(0, 8);
+}
+/* Khung công thức ở đầu bài: chữ cố định màu vàng, chỗ trống màu xanh; A và B khác màu để thấy rõ AABB, ABAB */
+const SLOT = { ĐT: "động từ", TT: "tính từ", DT: "danh từ", LT: "lượng từ", CN: "chủ ngữ", TN: "tân ngữ" };
+const PLAIN = /^[\/，、？！；,?:+]+$/;
+function frameTok(t, g) {
+  const opt = /^\(.+\)$/.test(t); if (opt) t = t.slice(1, -1);
+  if (PLAIN.test(t)) return `<span class="fp">${esc(t)}</span>`;
+  const o = opt ? " opt" : "";
+  if (/^\p{Script=Han}+$/u.test(t)) return `<span class="pt${o}"><i>${gramPy(t, g)}</i><span lang="zh-CN">${t}</span></span>`;
+  return `<span class="fs${/^[BY]$/.test(t) ? " two" : ""}${/^[ABXY]$/.test(t) ? " let" : ""}${o}">${esc(SLOT[t] || (t.length > 1 ? t[0].toLowerCase() + t.slice(1).replace(/_/g, " ") : t))}</span>`;
+}
+const SLOT_WORD = /^(động từ|tính từ|danh từ|vật|nơi|người|ai|số|lượng|cảm xúc|thời gian|kết quả|hướng|cả câu|tân ngữ|bổ ngữ|khoảng|chủ ngữ|định ngữ|số lượng)/i;
+function autoFrame(g) { // cấp cao: đọc thẳng từ tên cấu trúc
+  return g[2].replace(/ ?\((děi|liǎo)\)/, "").split(/ ?; ?/).map(p => {
+    let label = ""; const m = p.match(/^([^:\p{Script=Han}…]+): /u); if (m) { label = m[1]; p = p.slice(m[0].length); }
+    const toks = []; let last = 0, text = t => t.split(/([+\/()，、？?！,；]|\b[ABXY]\b)/).map(x => x.trim()).filter(Boolean).forEach(x => { if (x === "+") return; toks.push(/^[()]$/.test(x) ? `<span class="fp">${x}</span>` : PLAIN.test(x) || /^[ABXY]$/.test(x) || SLOT_WORD.test(x) ? frameTok(x, g) : `<span class="fp">${esc(x)}</span>`); });
+    for (const k of p.matchAll(/\p{Script=Han}+|…+/gu)) { text(p.slice(last, k.index)); toks.push(k[0][0] === "…" ? `<span class="fs">…</span>` : frameTok(k[0], g)); last = k.index + k[0].length; }
+    text(p.slice(last));
+    return { label, html: toks.join("") };
+  });
+}
+function gramFrame(g) {
+  const f = GRAM_FRAME[gramKey(g)];
+  const rows = f?.f ? f.f.split(" ; ").map(r => {
+    const m = r.match(/^([^:=]+): /), body = m ? r.slice(m[0].length) : r, [form, eg] = body.split(" =");
+    return { label: m?.[1], html: form.split(" ").map(t => frameTok(t, g)).join(""), eg };
+  }) : autoFrame(g);
+  return `<section class="gframe" aria-label="Cấu trúc">${rows.map(r => `<div class="frow">${r.label ? `<span class="flab">${esc(r.label)}</span>` : ""}<span class="fform">${r.html}</span>${r.eg ? `<button class="feg" data-say="${esc(onlyHan(r.eg))}">${ICON.say}<span class="hz" lang="zh-CN">${esc(r.eg.split(" ")[0])}</span><i>${esc(r.eg.split(" ").slice(1).join(" "))}</i></button>` : ""}</div>`).join("")}</section>`;
+}
 // Tự gõ lại cả câu bằng chữ Hán hoặc pinyin; từ nào gõ đúng thì hiện ra, phần cấu trúc giữ màu
 function startWrite(list) {
   runRounds(list, (box, w, done) => {
@@ -573,7 +612,7 @@ function startWrite(list) {
       <div class="wline" id="wl" lang="zh-CN"></div><input class="pyin" id="wi" aria-label="Viết cả câu" placeholder="ví dụ: ${esc(letters(w.sp[0]))}…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
       <div class="ans" aria-live="polite" style="margin-top:1rem"><div class="row"><button class="btn" id="wh">Gợi ý một từ</button><button class="btn" id="wx">Xem đáp án</button></div></div>`;
     const inp = $("#wi", box);
-    const end = ok => { over = true; inp.disabled = true; draw(w.s.length); finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? help ? "Viết xong rồi, có dùng gợi ý" : "Viết đúng rồi" : "Xem lại câu mẫu nhé"}</p>${sentBox(w)}`, ok && !help, done); autoSpeak(w.s.join("")); };
+    const end = ok => { over = true; inp.disabled = true; draw(w.s.length); finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? help ? "Viết xong rồi, có dùng gợi ý" : "Viết đúng rồi" : "Xem lại câu mẫu nhé"}</p>${sentBox(w)}${w.g ? gramNote(w.g) : ""}`, ok && !help, done); autoSpeak(w.s.join("")); };
     const draw = n => { $("#wl", box).innerHTML = w.s.map((t, i) => { const h = onlyHan(t); return h ? `<span class="wt ${mk ? mk[i].cls : ""} ${i < n ? "" : "off"}"><i>${i < n || i < help ? esc(w.sp[i]) : ""}</i><span class="hz">${i < n ? mk ? mk[i].html : esc(t) : "＿".repeat(h.length)}</span></span>` : `<span class="hz">${esc(t)}</span>`; }).join(""); };
     const check = () => { if (over) return; const r = eatSentence(inp.value, w); draw(r.n); if (r.done) end(true); };
     inp.addEventListener("input", e => { if (!e.isComposing) check(); }); inp.addEventListener("compositionend", check);
@@ -600,7 +639,7 @@ function startOrder(list) {
     on("[data-check]", () => {
       const ok = line.every((x, i) => x.t === goal[i]);
       box.querySelectorAll(".chip").forEach(b => b.disabled = true);
-      finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? "Đúng rồi" : "Khác câu mẫu"}</p>${ok ? "" : `<p class="muted">Đôi khi thứ tự khác vẫn đúng, ví dụ 今天我 và 我今天. Câu mẫu là:</p>`}${sentBox(w)}`, ok, done);
+      finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? "Đúng rồi" : "Khác câu mẫu"}</p>${ok ? "" : `<p class="muted">Đôi khi thứ tự khác vẫn đúng, ví dụ 今天我 và 我今天. Câu mẫu là:</p>`}${sentBox(w)}${w.g ? gramNote(w.g) : ""}`, ok, done);
       autoSpeak(w.s.join(""));
     }, box);
   });
