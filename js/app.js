@@ -52,7 +52,7 @@ const gramKey = g => g[0] + "-" + g[2];
 /* ---------- Lưu tiến độ ---------- */
 const KEY = "vo-chu-han-v1", GAPS = [0, 1, 2, 4, 8, 16, 35, 70]; // số ngày chờ ôn theo bậc nhớ
 const DEFAULTS = { perDay: 6, deck: "28", font: "kai", rate: 0.8, auto: true };
-const fresh = () => ({ words: {}, log: {}, gram: {}, game: {}, hist: [], last: "", book: 1, set: { ...DEFAULTS } });
+const fresh = () => ({ words: {}, log: {}, gram: {}, game: {}, hist: [], ses: [], last: "", book: 1, set: { ...DEFAULTS } });
 // Tên các phần học trong nhật ký
 const ACTS = { bai: "Bài hằng ngày", moi: "Học từ mới", ca: "Ôn cả bài", flash: "Flashcard", match: "Ghép hình, ghép cặp", mean: "Nhìn chữ, chọn nghĩa", hanzi: "Chọn chữ Hán", pin: "Nhìn chữ, chọn pinyin", audio: "Nghe, chọn chữ", cloze: "Điền từ vào câu", type: "Gõ pinyin", wrong: "Ôn từ hay sai", gram: "Nhận nghĩa ngữ pháp", fix: "Sửa lỗi ngữ pháp", order: "Sắp xếp câu", write: "Tự viết câu", stroke: "Tập viết theo nét", conf: "Phân biệt chữ dễ nhầm", game: "Game gõ chữ", doc: "Bài đọc", chat: "Đoạn chat", hieu: "Đã hiểu ngữ pháp" };
 const HIST_MAX = 400, isPlace = h => typeof h === "string" && /^(|chat\/\d{1,3}|lib\/[1-8]\/(tu|np)(\/\d{1,4})?)$/.test(h);
@@ -70,6 +70,7 @@ function sanitize(d) {
   for (const x of Array.isArray(d?.hist) ? d.hist.slice(-HIST_MAX) : [])
     if (x && Object.hasOwn(ACTS, x.k) && isPlace(x.h) && x.t > 0) out.hist.push({ t: num(x.t, 0, 8e15), k: x.k, h: x.h, a: num(x.a, 0, 1e5), ok: num(x.ok, 0, 1e5), n: num(x.n, 0, 1e5) });
   if (isPlace(d?.last)) out.last = d.last;
+  out.ses = typeof cleanSes === "function" ? cleanSes(d?.ses) : d?.ses || []; // lúc mở trang, resume.js lọc lại sau
   if (d && !d.book) { // trước 12/2026, bài từ vựng HSK 1–3 đánh số khác: giữ nhật ký nhưng bỏ số bài cũ
     const fix = h => h.replace(/^(lib\/[1-3]\/tu)\/\d+$/, "$1");
     out.hist.forEach(x => { x.h = fix(x.h); }); if (fix(out.last) !== out.last) out.last = "";
@@ -341,7 +342,7 @@ function growth() {
 function home() {
   const rv = due(), nw = nextNew(newLeft()), l = S.log[today()], st = streak(), n = Math.min(rv.length, 40);
   const show = nw[0] || rv[0] || learned().at(-1) || ORDER2[0], ch = [...show.h][0];
-  const doneToday = !rv.length && !nw.length, more = nextNew(5);
+  const doneToday = !rv.length && !nw.length, more = nextNew(5), half = findSes("bai", "", "");
   const parts = [n && `ôn ${n} từ cũ`, nw.length && `học ${nw.length} từ mới`].filter(Boolean).join(" và ");
   const names = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
   const week = Array.from({ length: 7 }, (_, i) => { const d = today() - 6 + i; return `<li><i>${S.log[d]?.a ? "✓" : ""}</i>${i === 6 ? "Nay" : names[(d + 4) % 7]}</li>`; }).join("");
@@ -351,15 +352,15 @@ function home() {
       <span class="cap"><span><b>Chữ hôm nay</b><br>Bấm để xem nghĩa và hình</span></span></button>
     <div class="stack"><h1>${doneToday ? (more.length ? "Xong bài hôm nay" : "Hôm nay không có từ cần ôn") : `Hôm nay: ${parts}`}</h1>
       <p class="muted">${doneToday ? "Mai quay lại ôn, lúc sắp quên là lúc ôn có ích nhất." : `Khoảng ${Math.max(2, Math.round(n * .2 + nw.length * 1.2))} phút. Bài học tự nhắc lại từ cũ đúng lúc bạn sắp quên.`}</p>
-      <div class="row">${doneToday ? (more.length ? `<button class="btn main big" id="more">Học thêm ${more.length} từ</button>` : "") + `<a class="btn" style="text-decoration:none" href="#practice">Luyện thêm</a>` : `<button class="btn main big" id="go">Bắt đầu học</button>`}</div>
+      <div class="row">${doneToday ? (more.length ? `<button class="btn main big" id="more">${half ? `Học tiếp, ${sesLeft(half)}` : `Học thêm ${more.length} từ`}</button>` : "") + `<a class="btn" style="text-decoration:none" href="#practice">Luyện thêm</a>` : `<button class="btn main big" id="go">${half ? `Học tiếp, ${sesLeft(half)}` : "Bắt đầu học"}</button>`}</div>
       <ul class="week" aria-label="Bảy ngày gần đây">${week}</ul>
       <p class="muted">${st ? `Đã học ${st} ngày liên tiếp.` : "Học bài đầu tiên để nhận dấu tích hôm nay."}${l?.a ? ` Hôm nay trả lời đúng ${l.ok}/${l.a} câu.` : ""} <a href="#nhatky">Xem nhật ký học</a></p></div></section>
   ${growth()}
   <section class="gap stack"><h2>Học vui mỗi ngày</h2>${funRow()}${S.set.deck === "2" ? `<div class="row"><button class="btn" id="mix">Trộn từ giới trẻ vào bài hằng ngày</button></div>` : ""}</section>
   ${nw.length ? `<section class="gap stack"><h2>Từ mới hôm nay</h2><p class="muted">Chọn ngẫu nhiên, mỗi ngày một nhóm khác. Đoán nghĩa rồi bấm để mở.</p>${flipGrid(nw)}</section>` : ""}
   ${weak.length ? `<section class="gap stack"><h2>Từ bạn hay sai</h2><div class="words">${weak.map(w => wordBtn(w)).join("")}</div></section>` : ""}`;
-  on("#go", () => startLesson(rv.slice(0, 40), nw));
-  on("#more", () => startLesson([], more));
+  on("#go", () => orResume("bai", () => startLesson(rv.slice(0, 40), nw)));
+  on("#more", () => orResume("bai", () => startLesson([], more)));
   on("#mix", () => { S.set.deck = "28"; save(); route(); });
   const pad = $("#pad"), draw = () => {
     if (!pad.isConnected || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
@@ -510,17 +511,18 @@ function showIntro(box, w, done) {
 
 /* ---------- Phiên học ---------- */
 let busy = false;
-function runSession(items, end) {
+function runSession(items, end, { nw = [], from } = {}) {
   enter(); busy = true;
-  const missed = new Set(); let i = 0, asked = 0, right = 0;
-  app.innerHTML = `<div class="study"><div class="row"><div class="bar"><i></i></div><button class="link" id="quit">Dừng lại</button></div><div id="box"></div></div>`;
+  const missed = new Set((from?.miss || []).map(id => BY_ID[id])), first = nw[0] || items[0]?.w, base = from?.i || 0; let i = 0, asked = from?.a || 0, right = from?.r || 0;
+  app.innerHTML = `<div class="study"><div class="row"><div class="bar"><i></i></div><button class="link" id="quit">Lưu và dừng</button></div><div id="box"></div></div>`;
   on("#quit", () => leave());
   const box = $("#box");
   const leave = () => { busy = false; keyHandler = null; synth?.cancel(); exit(); };
   const step = () => {
     keyHandler = null;
     if (!box.isConnected) return;
-    $(".bar i").style.width = i / items.length * 100 + "%";
+    $(".bar i").style.width = (base + i) / (base + items.length) * 100 + "%";
+    keepSes("s", first, { i: base + i, n: base + items.length, a: asked, r: right, miss: [...missed].map(w => w.id), nw: nw.map(w => w.id), list: items.slice(i).map(x => [x.type, x.w.id, bits(x)]) });
     if (i >= items.length) { busy = false; end({ asked, right, missed: [...missed] }); return; }
     window.scrollTo(0, 0);
     const it = items[i++], w = it.w;
@@ -547,7 +549,7 @@ function startLesson(rv, nw) {
     items.push(...g.map(w => ({ type: "intro", w })), ...shuffle(g).map(w => ({ type: "mean", w })), ...shuffle(g).map(w => ({ type: onlyHan(w.h) === w.h ? "type" : "hanzi", w })), ...shuffle(g).map(w => ({ type: w.s ? "cloze" : "pin", w, last: true })));
   }
   act(/^#lib|^#chat/.test(location.hash) ? "moi" : "bai");
-  runSession(items, r => summary(r, nw));
+  runSession(items, r => summary(r, nw), { nw });
 }
 function summary({ asked, right, missed }, nw = []) {
   app.innerHTML = `<div class="study stack"><h1>${asked ? `Đúng ngay lần đầu ${right}/${asked} câu` : "Đã xong"}</h1>
@@ -596,32 +598,33 @@ const GAMES = [
 const wrongs = () => learned().filter(w => rec(w).no > 0).sort((a, b) => rec(b).no / (rec(b).ok + 1) - rec(a).no / (rec(a).ok + 1)).slice(0, 24);
 const quiz = (type, f) => { act(type); runSession(pool(12, f).map(w => ({ type, w })), summary); };
 function practice() {
-  const card = ([h, t, d, , k, ok], id) => { const off = ok && !ok(), last = k && lastDone(k); return `<li><button class="item" data-g="${id}" ${off ? "disabled" : ""}>${cells(h)}<span><b>${t}</b><span class="muted">${off ? "Chưa có từ nào sai." : d}</span>${last ? `<span class="ilast">${last}</span>` : ""}</span></button></li>`; };
+  const card = ([h, t, d, , k, ok], id) => { const off = ok && !ok(), last = k && (findSes(k) ? `Đang dở, ${sesLeft(findSes(k))}` : lastDone(k)); return `<li><button class="item" data-g="${id}" ${off ? "disabled" : ""}>${cells(h)}<span><b>${t}</b><span class="muted">${off ? "Chưa có từ nào sai." : d}</span>${last ? `<span class="ilast">${last}</span>` : ""}</span></button></li>`; };
   app.innerHTML = `<div class="practice"><h1>Luyện tập</h1>
     ${resumeCard()}<p class="jlink"><span>${todayLine()}</span><a href="#nhatky">Xem nhật ký học</a></p>
     <section aria-label="Lối tắt">${funRow()}</section>
     ${GAMES.map(([name, l], a) => `<section><h2>${name}</h2><ul class="list cards">${l.map((g, b) => card(g, `${a}-${b}`)).join("")}</ul></section>`).join("")}</div>`;
-  on("[data-g]", b => { const [x, y] = b.dataset.g.split("-"); GAMES[x][1][y][3](); });
+  on("[data-g]", b => { const [x, y] = b.dataset.g.split("-"); const g = GAMES[x][1][y]; orResume(g[4], g[3]); });
 }
 // Khung chung cho các bài không theo từ vựng
-function runRounds(rounds, render, end) {
-  enter(); busy = true; let i = 0, right = 0;
-  app.innerHTML = `<div class="study"><div class="row"><div class="bar"><i></i></div><button class="link" id="quit">Dừng lại</button></div><div id="box"></div></div>`;
+function runRounds(rounds, render, end, { from, again } = {}) {
+  enter(); busy = true; const base = from?.i || 0; let i = 0, right = from?.r || 0;
+  app.innerHTML = `<div class="study"><div class="row"><div class="bar"><i></i></div><button class="link" id="quit">Lưu và dừng</button></div><div id="box"></div></div>`;
   on("#quit", () => { busy = false; keyHandler = null; exit(); });
   const box = $("#box"), step = () => {
     keyHandler = null;
     if (!box.isConnected) return;
-    $(".bar i").style.width = i / rounds.length * 100 + "%";
+    $(".bar i").style.width = (base + i) / (base + rounds.length) * 100 + "%";
+    keepSes("r", null, { i: base + i, n: base + rounds.length, a: 0, r: right, miss: [], nw: [], bad: [...again || []].map(gramKey), list: rounds.slice(i).map(packRound) });
     window.scrollTo(0, 0);
-    if (i >= rounds.length) { busy = false; return end ? end() : summary({ asked: rounds.length, right, missed: [] }); }
+    if (i >= rounds.length) { busy = false; return end ? end() : summary({ asked: base + rounds.length, right, missed: [] }); }
     render(box, rounds[i++], ok => { if (ok) right++; count(ok); save(); step(); });
   };
   step();
 }
-function startConfuse() {
+function startConfuse(list, from) {
   act("conf");
   const all = CONFUSE.flatMap(g => g.map(c => ({ g, c })));
-  runRounds(shuffle(all).slice(0, 12), (box, { g, c }, done) => {
+  runRounds(list || shuffle(all).slice(0, 12), (box, { g, c }, done) => {
     const [h, p, m, why] = c.split("|"), opts = shuffle([c, ...shuffle(g.filter(x => x !== c)).slice(0, 3)]);
     setFont();
     box.innerHTML = `<p class="muted" style="text-align:center">Chữ nào có nghĩa này?</p><div class="q"><p class="mean">${esc(m)}</p><p class="py">${esc(p)}</p></div>
@@ -636,7 +639,7 @@ function startConfuse() {
     };
     on(".opt", b => pick(+b.dataset.i), box);
     keyHandler = e => { if (/^[1-4]$/.test(e.key)) pick(+e.key - 1); };
-  });
+  }, null, { from });
 }
 const gramSents0 = g => g[5].map(e => ({ s: e[0].split(" "), sp: e[1].split(" "), sm: e[2], g }));
 const gramSents = gs => gs.flatMap(gramSents0).filter(x => x.s.length >= 3);
@@ -649,8 +652,8 @@ const gramVi = t => GRAM_VI[onlyHan(t)] || "";
 const hasErr = g => gramErr(g).length > 1;
 const errPy = (t, g) => t.split(" ").map(r => gramPy(r, g)).filter(Boolean).join(" ");
 let fixPy = true;
-function startFix(gs) {
-  const list = shuffle(gs.filter(hasErr)).slice(0, 10), again = new Set(), total = list.length;
+function startFix(gs, from) {
+  const again = new Set((from?.bad || []).map(k => GRAM_AT.get(k))), list = from ? gs : shuffle(gs.filter(hasErr)).slice(0, 10), total = from ? from.i + list.length - again.size : list.length;
   if (!total) return;
   act("fix");
   runRounds(list, (box, g, done) => {
@@ -674,8 +677,8 @@ function startFix(gs) {
     app.innerHTML = `<div class="study stack gend"><h1>Đúng ngay ${total - again.size}/${total} câu</h1><p class="muted">${again.size ? "Xem lại các bài dưới đây rồi làm thêm một lượt nhé." : "Không sai câu nào."}</p>
       <div class="row"><button class="btn main" id="more">Làm lượt khác</button><button class="btn" id="back">Xong</button></div>
       ${again.size ? `<h2 class="gap">Bài cần xem lại</h2><ul class="list">${[...again].map(g => gramRow(g, true)).join("")}</ul>` : ""}</div>`;
-    on("#more", () => startFix(gs)); on("#back", exit); window.scrollTo(0, 0);
-  });
+    on("#more", () => startFix(from ? GRAMMAR.filter(g => g[0] === gs[0][0]) : gs)); on("#back", exit); window.scrollTo(0, 0);
+  }, { from, again });
 }
 const gramNote = g => {
   const err = GRAM_FRAME[gramKey(g)]?.e.split(" > "), line = (t, ok) => { const ws = t.split(" ");
@@ -730,7 +733,7 @@ function gramFrame(g) {
   return `<section class="gframe" aria-label="Cấu trúc"><h2 class="gft">Cấu trúc</h2>${rows.map(r => `<div class="frow">${r.label ? `<span class="flab">${esc(r.label)}</span>` : ""}<span class="fform">${r.html}</span>${r.eg ? `<button class="feg" data-say="${esc(onlyHan(r.eg))}">${ICON.say}<span class="hz" lang="zh-CN">${esc(r.eg.split(" ")[0])}</span><i>${esc(r.eg.split(" ").slice(1).join(" "))}</i><small>${esc(gramVi(r.eg.split(" ")[0]))}</small></button>` : ""}</div>`).join("")}</section>`;
 }
 // Tự gõ lại cả câu bằng chữ Hán hoặc pinyin; từ nào gõ đúng thì hiện ra, phần cấu trúc giữ màu
-function startWrite(list) {
+function startWrite(list, from) {
   act("write");
   runRounds(list, (box, w, done) => {
     const mk = w.g && gramMark(w.g, w.s); let help = 0, over = false; setFont();
@@ -746,9 +749,9 @@ function startWrite(list) {
     on("#wh", () => { help = Math.min(w.s.length, Math.max(help, eatSentence(written(), w).n) + 1); check(); inp.focus(); }, box);
     on("#wx", () => end(false), box);
     draw(0); inp.focus({ preventScroll: true });
-  });
+  }, null, { from });
 }
-function startOrder(list) {
+function startOrder(list, from) {
   act("order");
   runRounds(list || pool(8, w => w.s && w.s.length >= 4), (box, w, done) => {
     const goal = w.s.map(onlyHan); let bank = shuffle(goal.map((t, i) => ({ t, i }))), line = [];
@@ -770,11 +773,11 @@ function startOrder(list) {
       finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? "Đúng rồi" : "Khác câu mẫu"}</p>${ok ? "" : `<p class="muted">Đôi khi thứ tự khác vẫn đúng, ví dụ 今天我 và 我今天. Câu mẫu là:</p>`}${sentBox(w)}${w.g ? gramNote(w.g) : ""}`, ok, done);
       autoSpeak(w.s.join(""));
     }, box);
-  });
+  }, null, { from });
 }
-function startWriting(words) {
+function startWriting(words, from) {
   act("stroke");
-  const seen = new Set(), list = words.flatMap(w => [...w.h].map(c => ({ c, w }))).filter(x => !seen.has(x.c) && seen.add(x.c));
+  const seen = new Set(), list = from ? words : words.flatMap(w => [...w.h].map(c => ({ c, w }))).filter(x => !seen.has(x.c) && seen.add(x.c));
   runRounds(list, (box, { c, w }, done) => {
     box.innerHTML = `<div class="stack" style="display:grid;justify-items:center;text-align:center;padding-top:1rem"><div><span class="py">${esc(w.p)}</span><p>${esc(w.m)}, viết chữ <span class="hz" style="font-size:1.75rem">${c}</span></p></div>
       <div class="pad writer" id="pad" style="touch-action:none"></div><p class="muted" id="msg" aria-live="polite">Xem mẫu một lần, sau đó tự viết bằng chuột hoặc ngón tay.</p>
@@ -790,7 +793,7 @@ function startWriting(words) {
     const demo = () => { hw.cancelQuiz(); hw.showOutline(); hw.animateCharacter({ onComplete: r => { if (r && r.canceled) return; setTimeout(() => { if (box.contains(msg)) { hw.hideCharacter(); quizNow(); } }, 500); } }); };
     on("#anim", demo); on("#hide", () => { hw.cancelQuiz(); hw.hideCharacter(); hw.hideOutline(); quizNow(); msg.textContent = "Viết từ trí nhớ. Sai hai lần sẽ có gợi ý."; });
     autoSpeak(w.h); demo();
-  });
+  }, null, { from });
 }
 
 /* ---------- Trang: Bài đọc ---------- */
@@ -882,7 +885,7 @@ function route() {
   if (trail.at(-2) === h) trail.pop(); else if (trail.at(-1) !== h) trail.push(h);
   showBack();
   document.querySelectorAll("#nav a").forEach(a => a.hash === "#" + (TAB[p] || p) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  setFont(); PAGES[p](...rest); window.scrollTo(0, 0);
+  setFont(); PAGES[p](...rest); window.scrollTo(0, 0); afterRoute();
 }
 const go = p => location.hash === "#" + p ? route() : (location.hash = p);
 window.addEventListener("hashchange", route);

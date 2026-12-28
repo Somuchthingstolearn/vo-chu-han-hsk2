@@ -1,12 +1,12 @@
 "use strict";
 /* Flashcard: trước là chữ và hình, sau là pinyin, nghĩa, ví dụ. Thẻ chưa nhớ quay lại sau vài thẻ, thẻ đã nhớ vào lịch ôn hằng ngày */
 let flashPic = true, flashSide = "h";
-function startFlash(words, title) {
+function startFlash(words, title, from) {
   words = [...new Set(words)].slice(0, 20);
   if (!words.length) return;
   enter(); busy = true; act("flash");
-  const queue = words.map(w => ({ w, need: 1, seen: 0 })), total = queue.length, missed = new Set(); let done = 0, first = 0;
-  app.innerHTML = `<div class="study flash"><div class="row"><div class="bar"><i></i></div><button class="link" id="quit">Dừng lại</button></div>
+  const queue = from ? from.list.map(([id, need, seen]) => ({ w: BY_ID[id], need, seen })) : words.map(w => ({ w, need: 1, seen: 0 })), total = words.length, missed = new Set((from?.miss || []).map(id => BY_ID[id])); let done = from ? Math.max(0, total - queue.length) : 0, first = from?.r || 0, marks = from?.i || 0;
+  app.innerHTML = `<div class="study flash"><div class="row"><div class="bar"><i></i></div><button class="link" id="quit">Lưu và dừng</button></div>
     <div class="row fopt"><span class="muted" id="left"></span><button class="icon ${flashPic ? "on" : ""}" id="pic" aria-pressed="${flashPic}">${ICON.pic}<span>Hình</span></button><button class="icon" id="swap">${ICON.swap}<span id="swapt"></span></button></div>
     <div id="box"></div></div>`;
   const box = $("#box"); let c = null, open = false;
@@ -16,6 +16,7 @@ function startFlash(words, title) {
     keyHandler = null;
     if (!box.isConnected) return;
     $(".bar i").style.width = done / total * 100 + "%";
+    keepSes("f", words[0], { i: marks, n: Math.max(6, total), a: 0, r: first, miss: [...missed].map(w => w.id), nw: words.map(w => w.id), title, list: queue.map(x => [x.w.id, x.need, x.seen]) });
     c = queue.shift();
     if (!c) return end();
     $("#left").textContent = `Còn ${queue.length + 1} thẻ`; label();
@@ -43,6 +44,7 @@ function startFlash(words, title) {
     if (open && flashSide === "m") autoSpeak(c.w.h);
   };
   const mark = g => {
+    marks++;
     const w = c.w, r = rec(w), isFirst = !c.seen++;
     if (isFirst) {
       if (g === 2) first++;
@@ -85,5 +87,5 @@ function tryWord(w) {
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-try]"), f = e.target.closest("[data-fun]");
   if (t) tryWord(BY_ID[t.dataset.try]);
-  if (f) f.dataset.fun === "the" ? startFlash(dailyCards(), "Thẻ hôm nay") : startGame(pool(12), "Các từ bạn đang học", "0-luyen");
+  if (f) f.dataset.fun === "the" ? orResume("flash", () => startFlash(dailyCards(), "Thẻ hôm nay")) : startGame(pool(12), "Các từ bạn đang học", "0-luyen");
 });

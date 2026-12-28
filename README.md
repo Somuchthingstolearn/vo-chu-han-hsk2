@@ -50,6 +50,7 @@ Mạng chỉ cần cho nét chữ, hình minh họa, video và phông chữ giao
 | `js/grammar-frames.js` | Khung công thức, từ hay đi kèm và lỗi dễ sai của ngữ pháp |
 | `js/grammar-marks.js` | Pinyin và phần tô màu cấu trúc ngữ pháp |
 | `js/ime.js` | Bộ gõ pinyin: dấu thanh, thanh chọn chữ |
+| `js/resume.js` | Lưu phần đang học dở để học tiếp |
 | `js/game.js` | Game chạy nhảy gõ chữ, 4 cấp |
 | `js/library.js` | Thư viện từ vựng và ngữ pháp |
 

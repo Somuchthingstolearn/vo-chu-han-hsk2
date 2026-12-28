@@ -18,13 +18,15 @@ function placeOf(h) {
 // Nhớ bài vừa mở để lần sau học tiếp
 const visit = h => { if (S.last !== h) { S.last = h; save(); } };
 function resumeCard() {
+  const x = S.ses.filter(x => sesLive(x) && (x.h ? x.h === S.last || !isPlace(S.last) || !S.last : dayOf(x.t) === today())).at(-1);
+  if (x) { const p = x.h && placeOf(x.h); return `<button class="resume" data-ses="${esc(x.id)}"><span class="rtext"><span class="muted">Đang học dở</span><b>${sesName(x)}</b><span class="muted">${p ? `${esc(p.sub ? `${p.sub}: ${p.name}` : p.name)}, ` : ""}${sesLeft(x)}</span>${sesBar(x)}</span><span class="btn main">Học tiếp</span></button>`; }
   let h = S.last, p = h && placeOf(h), label = "Đang học dở";
   if (!p) {
     const lv = S.set.deck === "28" ? 2 : +S.set.deck[0], i = lessonsOf(lv).findIndex(l => l.words.some(w => !rec(w)));
     if (i < 0) return "";
     h = `lib/${lv}/tu/${i + 1}`; p = placeOf(h); label = "Bài nên học";
   } else if (p.done && p.next) { h = p.next; p = placeOf(h); label = "Bài tiếp theo"; }
-  return `<a class="resume" href="#${h}${p.all ? "/hoc" : ""}"><span class="rtext"><span class="muted">${label}</span><b>${esc(p.name)}</b><span class="muted">${p.sub}${p.all ? `, đã học ${p.k}/${p.all} từ` : p.done ? ", đã hiểu" : ""}</span>${p.all ? `<span class="bar"><i style="width:${p.k / p.all * 100}%"></i></span>` : ""}</span><span class="btn main">Học tiếp</span></a>`;
+  return `<a class="resume" href="#${h}"><span class="rtext"><span class="muted">${label}</span><b>${esc(p.name)}</b><span class="muted">${p.sub}${p.all ? `, đã học ${p.k}/${p.all} từ` : p.done ? ", đã hiểu" : ""}</span>${p.all ? `<span class="bar"><i style="width:${p.k / p.all * 100}%"></i></span>` : ""}</span><span class="btn main">Học tiếp</span></a>`;
 }
 const todayLine = () => {
   const l = S.log[today()], n = S.hist.filter(x => dayOf(x.t) === today()).length;
