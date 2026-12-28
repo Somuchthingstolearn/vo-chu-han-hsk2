@@ -4,7 +4,7 @@ let flashPic = true, flashSide = "h";
 function startFlash(words, title) {
   words = [...new Set(words)].slice(0, 20);
   if (!words.length) return;
-  enter(); busy = true;
+  enter(); busy = true; act("flash");
   const queue = words.map(w => ({ w, need: 1, seen: 0 })), total = queue.length, missed = new Set(); let done = 0, first = 0;
   app.innerHTML = `<div class="study flash"><div class="row"><div class="bar"><i></i></div><button class="link" id="quit">Dừng lại</button></div>
     <div class="row fopt"><span class="muted" id="left"></span><button class="icon ${flashPic ? "on" : ""}" id="pic" aria-pressed="${flashPic}">${ICON.pic}<span>Hình</span></button><button class="icon" id="swap">${ICON.swap}<span id="swapt"></span></button></div>

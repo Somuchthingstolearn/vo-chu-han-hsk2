@@ -36,7 +36,7 @@ function startGame(words, title, key) {
 }
 
 function playGame(words, title, key, level) {
-  enter(); busy = true; keyHandler = null;
+  enter(); busy = true; keyHandler = null; act("game");
   const seen = new Set(), uniq = f => x => !seen.has(f(x)) && seen.add(f(x));
   const list = level === 4
     ? shuffle(words).map(w => ({ w, x: gameSent(w) })).filter(o => o.x).filter(uniq(o => o.x.sm)).slice(0, 6)

@@ -16,7 +16,8 @@ Mạng chỉ cần cho nét chữ, hình minh họa, video và phông chữ giao
 2. Với từ mới: nhìn chữ, đọc mẹo nhớ, đọc to câu ví dụ, rồi trả lời 3 kiểu câu hỏi.
 3. Từ cũ tự quay lại sau 1, 2, 4, 8, 16, 35, 70 ngày. Trả lời sai thì gặp lại vào hôm sau.
 4. Vào **Thư viện** để tra từ, học theo bài và xem ngữ pháp từng cấp. Đổi cấp học hằng ngày trong **Cài đặt**.
-5. Còn thời gian thì vào **Luyện thêm** hoặc **Bài đọc**.
+5. Còn thời gian thì vào **Luyện tập** hoặc **Bài đọc**.
+6. Mở **Nhật ký học** (trong Luyện tập) để xem lại từng ngày đã học gì và học tiếp bài đang dở.
 
 ## Lưu ý
 

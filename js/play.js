@@ -27,7 +27,7 @@ function startMatch(words, pics) {
     if (!b && boards.length < 2) boards.push(b = []);
     if (b) { b.push(w); used.add(w); }
   }
-  enter(); busy = true;
+  enter(); busy = true; act("match");
   const t0 = Date.now(), missed = new Set(); let n = 0;
   const next = () => {
     if (n >= boards.length) {
@@ -137,6 +137,7 @@ function videoHome() {
 
 /* ---------- Đoạn chat ---------- */
 function chatPage(n) {
+  if (n) act("chat");
   const c = CHATS[n - 1];
   if (!c) {
     app.innerHTML = `<div class="stack"><h1>Đoạn chat</h1><p class="muted">Người trẻ Trung Quốc nhắn tin thế nào? Bấm để hiện từng tin, hoặc cho tự chạy.</p>

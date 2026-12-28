@@ -41,7 +41,10 @@ const gramKey = g => g[0] + "-" + g[2];
 /* ---------- Lưu tiến độ ---------- */
 const KEY = "vo-chu-han-v1", GAPS = [0, 1, 2, 4, 8, 16, 35, 70]; // số ngày chờ ôn theo bậc nhớ
 const DEFAULTS = { perDay: 6, deck: "28", font: "kai", rate: 0.8, auto: true };
-const fresh = () => ({ words: {}, log: {}, gram: {}, game: {}, set: { ...DEFAULTS } });
+const fresh = () => ({ words: {}, log: {}, gram: {}, game: {}, hist: [], last: "", set: { ...DEFAULTS } });
+// Tên các phần học trong nhật ký
+const ACTS = { bai: "Bài hằng ngày", moi: "Học từ mới", ca: "Ôn cả bài", flash: "Flashcard", match: "Ghép hình, ghép cặp", mean: "Nhìn chữ, chọn nghĩa", hanzi: "Chọn chữ Hán", pin: "Nhìn chữ, chọn pinyin", audio: "Nghe, chọn chữ", cloze: "Điền từ vào câu", type: "Gõ pinyin", wrong: "Ôn từ hay sai", gram: "Nhận nghĩa ngữ pháp", fix: "Sửa lỗi ngữ pháp", order: "Sắp xếp câu", write: "Tự viết câu", stroke: "Tập viết theo nét", conf: "Phân biệt chữ dễ nhầm", game: "Game gõ chữ", doc: "Bài đọc", chat: "Đoạn chat", hieu: "Đã hiểu ngữ pháp" };
+const HIST_MAX = 400, isPlace = h => typeof h === "string" && /^(|chat\/\d{1,3}|lib\/[1-8]\/(tu|np)(\/\d{1,4})?)$/.test(h);
 // Chỉ nhận dữ liệu đúng dạng, vì tệp nhập vào có thể hỏng
 function sanitize(d) {
   const out = fresh(), num = (x, lo, hi) => Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : lo;
@@ -53,6 +56,9 @@ function sanitize(d) {
   for (const k of Object.keys(d?.gram || {})) if (keys.has(k)) out.gram[k] = 1;
   for (const [k, r] of Object.entries(d?.game || {})) // số sao game theo bài: "2-Màu sắc": [3, 1, 0, 0]
     if (/^\d-.{1,80}$/.test(k) && Array.isArray(r)) out.game[k] = [0, 1, 2, 3].map(i => Math.round(num(r[i], 0, 3)));
+  for (const x of Array.isArray(d?.hist) ? d.hist.slice(-HIST_MAX) : [])
+    if (x && Object.hasOwn(ACTS, x.k) && isPlace(x.h) && x.t > 0) out.hist.push({ t: num(x.t, 0, 8e15), k: x.k, h: x.h, a: num(x.a, 0, 1e5), ok: num(x.ok, 0, 1e5), n: num(x.n, 0, 1e5) });
+  if (isPlace(d?.last)) out.last = d.last;
   const s = d?.set || {};
   if ([3, 6, 10, 15].includes(s.perDay)) out.set.perDay = s.perDay;
   if (["1", "2", "12", "28", "8", "3", "4", "5", "6", "7"].includes(s.deck)) out.set.deck = s.deck;
@@ -63,11 +69,27 @@ function sanitize(d) {
 }
 let S, saveFailed = false;
 try { S = sanitize(JSON.parse(localStorage.getItem(KEY))); } catch { S = fresh(); }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; } catch { saveFailed = true; } };
-const today = () => { const d = new Date(); return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); };
+const save = () => { syncAct(); try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; } catch { saveFailed = true; } };
+const dayOf = t => { const d = new Date(t); return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); };
+const today = () => dayOf(Date.now());
 const log = () => S.log[today()] ||= { n: 0, a: 0, ok: 0 };
 const rec = w => S.words[w.id];
-const count = ok => { const l = log(); l.a++; if (ok) l.ok++; };
+const count = ok => {
+  const l = log(); l.a++; if (ok) l.ok++;
+  if (!cur) return;
+  if (!S.hist.includes(cur)) { S.hist.push(cur); if (S.hist.length > HIST_MAX) S.hist.shift(); }
+  cur.a++; if (ok) cur.ok++;
+};
+// Phần đang học. Chỉ vào nhật ký khi đã trả lời câu đầu tiên; làm lại cùng phần trong 30 phút thì cộng dồn
+let cur = null, curBase = 0;
+const newToday = () => S.log[today()]?.n || 0;
+function act(k) {
+  const h = location.hash.slice(1), here = isPlace(h) ? h : "", old = S.hist.at(-1);
+  if (cur?.k === k && cur.h === here) return;
+  cur = old && old.k === k && old.h === here && dayOf(old.t) === today() && Date.now() - old.t < 18e5 ? old : { t: Date.now(), k, h: here, a: 0, ok: 0, n: 0 };
+  curBase = newToday();
+}
+function syncAct() { if (!cur) return; const n = newToday(); if (n > curBase) cur.n += n - curBase; curBase = n; }
 function grade(w, ok) { // ôn tập: đúng lên một bậc, sai lùi hai bậc
   const r = rec(w);
   r.s = ok ? Math.min(7, r.s + 1) : Math.max(1, r.s - 2);
@@ -297,7 +319,7 @@ function home() {
       <p class="muted">${doneToday ? "Mai quay lại ôn, lúc sắp quên là lúc ôn có ích nhất." : `Khoảng ${Math.max(2, Math.round(n * .2 + nw.length * 1.2))} phút. Bài học tự nhắc lại từ cũ đúng lúc bạn sắp quên.`}</p>
       <div class="row">${doneToday ? (more.length ? `<button class="btn main big" id="more">Học thêm ${more.length} từ</button>` : "") + `<a class="btn" style="text-decoration:none" href="#practice">Luyện thêm</a>` : `<button class="btn main big" id="go">Bắt đầu học</button>`}</div>
       <ul class="week" aria-label="Bảy ngày gần đây">${week}</ul>
-      <p class="muted">${st ? `Đã học ${st} ngày liên tiếp.` : "Học bài đầu tiên để nhận dấu tích hôm nay."}${l?.a ? ` Hôm nay trả lời đúng ${l.ok}/${l.a} câu.` : ""}</p></div></section>
+      <p class="muted">${st ? `Đã học ${st} ngày liên tiếp.` : "Học bài đầu tiên để nhận dấu tích hôm nay."}${l?.a ? ` Hôm nay trả lời đúng ${l.ok}/${l.a} câu.` : ""} <a href="#nhatky">Xem nhật ký học</a></p></div></section>
   ${growth()}
   <section class="gap stack"><h2>Học vui mỗi ngày</h2>${funRow()}${S.set.deck === "2" ? `<div class="row"><button class="btn" id="mix">Trộn từ giới trẻ vào bài hằng ngày</button></div>` : ""}</section>
   ${nw.length ? `<section class="gap stack"><h2>Từ mới hôm nay</h2><p class="muted">Chọn ngẫu nhiên, mỗi ngày một nhóm khác. Đoán nghĩa rồi bấm để mở.</p>${flipGrid(nw)}</section>` : ""}
@@ -484,6 +506,7 @@ function startLesson(rv, nw) {
     const g = nw.slice(i, i + 3);
     items.push(...g.map(w => ({ type: "intro", w })), ...shuffle(g).map(w => ({ type: "mean", w })), ...shuffle(g).map(w => ({ type: "hanzi", w })), ...shuffle(g).map(w => ({ type: w.s ? "cloze" : "pin", w, last: true })));
   }
+  act(/^#lib|^#chat/.test(location.hash) ? "moi" : "bai");
   runSession(items, r => summary(r, nw));
 }
 function summary({ asked, right, missed }, nw = []) {
@@ -500,30 +523,48 @@ function pool(n, filter = () => true) { // từ đã học, nếu còn ít thì 
   const l = learned().filter(filter), extra = l.length < 8 ? deck().concat(ORDER2).filter(w => !rec(w) && filter(w)).slice(0, 8 - l.length) : [];
   return shuffle([...new Set([...l, ...extra])]).slice(0, n);
 }
+// Mỗi thẻ: chữ, tên, mô tả, cách mở, mã trong nhật ký, điều kiện mở
 const GAMES = [
-  ["卡", "Flashcard ghi nhớ", "Lật thẻ, tự chấm. Từ quên sẽ quay lại nhiều hơn.", () => startFlash(dailyCards(), "Thẻ hôm nay")],
-  ["跑", "Game gõ chữ", "Bánh bao chạy và nhảy khi bạn gõ đúng. Bốn cấp, từ có pinyin đến viết cả câu.", () => startGame(pool(12), "Các từ bạn đang học", "0-luyen")],
-  ["图", "Ghép hình", "Nối hình với chữ, có tính giờ. Cách nhẹ nhàng nhất để nhớ mặt chữ.", () => go("ghep")],
-  ["拼", "Gõ pinyin có thanh điệu", "Gõ xue2xi2 thành xuéxí, 10 câu.", () => runSession(pool(10).map(w => ({ type: "type", w })), summary)],
-  ["认", "Nhìn chữ, chọn nghĩa", "Luyện nhận mặt chữ thật nhanh, 12 câu.", () => quiz("mean")],
-  ["读", "Nhìn chữ, chọn pinyin", "Luyện đọc đúng âm và thanh điệu, 12 câu.", () => quiz("pin")],
-  ["听", "Nghe, chọn chữ", "Nối âm thanh với mặt chữ, 12 câu.", () => quiz("audio")],
-  ["填", "Điền từ vào câu", "Nhớ từ qua câu ví dụ, 12 câu.", () => quiz("cloze", w => w.s)],
-  ["句", "Sắp xếp câu", "Ghép các từ thành câu đúng, 8 câu.", () => startOrder()],
-  ["法", "Ngữ pháp", "Nhìn cấu trúc, chọn nghĩa. Theo cấp bạn đang học, 10 câu.", () => startGrammar(GRAMMAR.filter(g => (S.set.deck === "8" ? "2" : S.set.deck).includes(g[0])))],
-  ["辨", "Phân biệt chữ dễ nhầm", "远 hay 近, 买 hay 卖? Tìm dấu hiệu nhận ra, 12 câu.", () => startConfuse()],
-  ["写", "Tập viết theo nét", "Viết đúng thứ tự nét, 6 từ. Cần có mạng.", () => startWriting(pool(6))],
-  ["错", "Ôn từ hay sai", "Chỉ gồm những từ bạn từng trả lời sai.", () => runSession(shuffle(wrongs()).slice(0, 12).map((w, i) => ({ w, type: i % 2 ? "hanzi" : "mean" })), summary), () => wrongs().length],
+  ["Ghi nhớ từ", [
+    ["卡", "Flashcard ghi nhớ", "Lật thẻ rồi tự chấm.", () => startFlash(dailyCards(), "Thẻ hôm nay"), "flash"],
+    ["图", "Ghép hình", "Nối hình với chữ, có tính giờ.", () => go("ghep"), "match"],
+    ["认", "Nhìn chữ, chọn nghĩa", "Nhận mặt chữ thật nhanh, 12 câu.", () => quiz("mean"), "mean"],
+    ["错", "Ôn từ hay sai", "Chỉ gồm từ bạn từng trả lời sai.", () => { act("wrong"); runSession(shuffle(wrongs()).slice(0, 12).map((w, i) => ({ w, type: i % 2 ? "hanzi" : "mean" })), summary); }, "wrong", () => wrongs().length],
+  ]],
+  ["Nghe và phát âm", [
+    ["听", "Nghe, chọn chữ", "Nối âm thanh với mặt chữ, 12 câu.", () => quiz("audio"), "audio"],
+    ["读", "Nhìn chữ, chọn pinyin", "Đọc đúng âm và thanh điệu, 12 câu.", () => quiz("pin"), "pin"],
+    ["拼", "Gõ pinyin có thanh điệu", "Gõ xue2xi2 thành xuéxí, 10 câu.", () => { act("type"); runSession(pool(10).map(w => ({ type: "type", w })), summary); }, "type"],
+  ]],
+  ["Câu và ngữ pháp", [
+    ["法", "Nhận nghĩa ngữ pháp", "Nhìn cấu trúc, chọn nghĩa, 10 câu.", () => startGrammar(GRAMMAR.filter(g => (S.set.deck === "8" ? "2" : S.set.deck).includes(g[0]))), "gram"],
+    ["改", "Sửa lỗi ngữ pháp", "Chọn câu đúng rồi xem vì sao, 10 câu.", () => { const l = GRAMMAR.filter(g => hasErr(g) && S.set.deck.includes(g[0])); startFix(l.length ? l : GRAMMAR); }, "fix"],
+    ["句", "Sắp xếp câu", "Ghép các từ thành câu đúng, 8 câu.", () => startOrder(), "order"],
+    ["填", "Điền từ vào câu", "Nhớ từ qua câu ví dụ, 12 câu.", () => quiz("cloze", w => w.s), "cloze"],
+  ]],
+  ["Mặt chữ", [
+    ["写", "Tập viết theo nét", "Đúng thứ tự nét, 6 từ. Cần có mạng.", () => startWriting(pool(6)), "stroke"],
+    ["辨", "Phân biệt chữ dễ nhầm", "远 hay 近, 买 hay 卖? 12 câu.", () => startConfuse(), "conf"],
+  ]],
+  ["Chơi và xem", [
+    ["跑", "Game gõ chữ", "Gõ đúng để bánh bao nhảy qua.", () => startGame(pool(12), "Các từ bạn đang học", "0-luyen"), "game"],
+    ["看", "Video", "Xem từ mới như một đoạn phim ngắn.", () => go("video")],
+    ["聊", "Đoạn chat", "Đọc tin nhắn kiểu giới trẻ.", () => go("chat"), "chat"],
+    ["潮", "Từ giới trẻ", "Từ mạng và câu cửa miệng.", () => go("lib/8/tu")],
+  ]],
 ];
 const wrongs = () => learned().filter(w => rec(w).no > 0).sort((a, b) => rec(b).no / (rec(b).ok + 1) - rec(a).no / (rec(a).ok + 1)).slice(0, 24);
-const quiz = (type, f) => runSession(pool(12, f).map(w => ({ type, w })), summary);
+const quiz = (type, f) => { act(type); runSession(pool(12, f).map(w => ({ type, w })), summary); };
 function practice() {
-  app.innerHTML = `<div class="stack"><h1>Luyện thêm</h1><p class="muted">Luyện bao nhiêu cũng được, lịch ôn hằng ngày không thay đổi.</p>
-    ${funRow()}<ul class="list cards">${GAMES.map(([h, t, d, , ok], i) => `<li><button class="item" data-g="${i}" ${ok && !ok() ? "disabled" : ""}>${cells(h)}<span><b>${t}</b><span class="muted">${ok && !ok() ? "Chưa có từ nào sai." : d}</span></span></button></li>`).join("")}</ul></div>`;
-  on("[data-g]", b => GAMES[b.dataset.g][3]());
+  const card = ([h, t, d, , k, ok], id) => { const off = ok && !ok(), last = k && lastDone(k); return `<li><button class="item" data-g="${id}" ${off ? "disabled" : ""}>${cells(h)}<span><b>${t}</b><span class="muted">${off ? "Chưa có từ nào sai." : d}</span>${last ? `<span class="ilast">${last}</span>` : ""}</span></button></li>`; };
+  app.innerHTML = `<div class="practice"><h1>Luyện tập</h1>
+    ${resumeCard()}<p class="jlink"><span>${todayLine()}</span><a href="#nhatky">Xem nhật ký học</a></p>
+    <section aria-label="Lối tắt">${funRow()}</section>
+    ${GAMES.map(([name, l], a) => `<section><h2>${name}</h2><ul class="list cards">${l.map((g, b) => card(g, `${a}-${b}`)).join("")}</ul></section>`).join("")}</div>`;
+  on("[data-g]", b => { const [x, y] = b.dataset.g.split("-"); GAMES[x][1][y][3](); });
 }
 // Khung chung cho các bài không theo từ vựng
-function runRounds(rounds, render) {
+function runRounds(rounds, render, end) {
   enter(); busy = true; let i = 0, right = 0;
   app.innerHTML = `<div class="study"><div class="row"><div class="bar"><i></i></div><button class="link" id="quit">Dừng lại</button></div><div id="box"></div></div>`;
   on("#quit", () => { busy = false; keyHandler = null; exit(); });
@@ -532,12 +573,13 @@ function runRounds(rounds, render) {
     if (!box.isConnected) return;
     $(".bar i").style.width = i / rounds.length * 100 + "%";
     window.scrollTo(0, 0);
-    if (i >= rounds.length) { busy = false; return summary({ asked: rounds.length, right, missed: [] }); }
+    if (i >= rounds.length) { busy = false; return end ? end() : summary({ asked: rounds.length, right, missed: [] }); }
     render(box, rounds[i++], ok => { if (ok) right++; count(ok); save(); step(); });
   };
   step();
 }
 function startConfuse() {
+  act("conf");
   const all = CONFUSE.flatMap(g => g.map(c => ({ g, c })));
   runRounds(shuffle(all).slice(0, 12), (box, { g, c }, done) => {
     const [h, p, m, why] = c.split("|"), opts = shuffle([c, ...shuffle(g.filter(x => x !== c)).slice(0, 3)]);
@@ -561,6 +603,39 @@ const gramSents = gs => gs.flatMap(gramSents0).filter(x => x.s.length >= 3);
 const gramKeyNote = s => `<p class="gkey"><span><i class="key"></i>cấu trúc</span>${s.some(m => m.cls === "slot" || m.html.includes("slot")) ? `<span><i class="slot"></i>thay được</span>` : ""}</p>`;
 const gramHint = (g, s) => `<div class="ghint">${gramPat(g)}${gramKeyNote(gramMark(g, s))}</div>`;
 // Lưu ý: hiện thẳng trong bài, dưới khung cấu trúc; khi luyện tập thì hiện sau khi trả lời
+// Sửa lỗi: chọn câu đúng trong hai câu lấy từ mục Dễ sai; chọn sai thì câu đó quay lại cuối bài
+const gramErr = g => (GRAM_FRAME[gramKey(g)]?.e || "").split(" > ");
+const hasErr = g => gramErr(g).length > 1;
+const errPy = (t, g) => t.split(" ").map(r => gramPy(r, g)).filter(Boolean).join(" ");
+let fixPy = true;
+function startFix(gs) {
+  const list = shuffle(gs.filter(hasErr)).slice(0, 10), again = new Set(), total = list.length;
+  if (!total) return;
+  act("fix");
+  runRounds(list, (box, g, done) => {
+    const e = gramErr(g), opts = shuffle([e[0], e[1]]); let used = false; setFont();
+    box.innerHTML = `<div class="q"><p class="mean">Câu nào đúng?</p><p class="muted">${again.has(g) ? "Câu này vừa sai, thử lại nhé. " : ""}Bài: ${esc(g[3])}</p></div>
+      <div class="opts fix ${fixPy ? "" : "nopy"}">${opts.map((t, i) => `<button class="opt" data-i="${i}"><kbd>${i + 1}</kbd><span><span class="hz" lang="zh-CN">${t.replace(/ /g, "")}</span><i>${esc(errPy(t, g))}</i></span><span class="mark"></span></button>`).join("")}</div>
+      <button class="link" id="fpy">${fixPy ? "Ẩn pinyin" : "Hiện pinyin"}</button><div class="ans" aria-live="polite"></div>`;
+    on("#fpy", b => { fixPy = !fixPy; $(".fix", box).classList.toggle("nopy", !fixPy); b.textContent = fixPy ? "Ẩn pinyin" : "Hiện pinyin"; }, box);
+    const pick = i => {
+      if (used || !opts[i]) return; used = true;
+      const ok = opts[i] === e[1];
+      if (!ok) { again.add(g); list.push(g); }
+      $(".fix", box).classList.remove("nopy"); $("#fpy", box).hidden = true;
+      box.querySelectorAll(".opt").forEach((b, j) => { b.disabled = true; if (opts[j] === e[1]) { b.classList.add("good"); $(".mark", b).textContent = "✓"; } else if (j === i) { b.classList.add("bad"); $(".mark", b).textContent = "✗"; } });
+      finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? "Đúng rồi" : "Chưa đúng, câu này sẽ quay lại"}</p><section class="lnote"><h2>Vì sao</h2><p>${gramTip(g, e[2] || g[4])}</p></section>${gramFrame(g)}`, ok, done);
+      autoSpeak(e[1].replace(/ /g, ""));
+    };
+    on(".opt", b => pick(+b.dataset.i), box);
+    keyHandler = ev => { if (/^[12]$/.test(ev.key)) pick(+ev.key - 1); };
+  }, () => {
+    app.innerHTML = `<div class="study stack gend"><h1>Đúng ngay ${total - again.size}/${total} câu</h1><p class="muted">${again.size ? "Xem lại các bài dưới đây rồi làm thêm một lượt nhé." : "Không sai câu nào."}</p>
+      <div class="row"><button class="btn main" id="more">Làm lượt khác</button><button class="btn" id="back">Xong</button></div>
+      ${again.size ? `<h2 class="gap">Bài cần xem lại</h2><ul class="list">${[...again].map(g => gramRow(g, true)).join("")}</ul>` : ""}</div>`;
+    on("#more", () => startFix(gs)); on("#back", exit); window.scrollTo(0, 0);
+  });
+}
 const gramNote = g => {
   const err = GRAM_FRAME[gramKey(g)]?.e.split(" > "), line = (t, ok) => { const ws = t.split(" "); return `<p class="gerr ${ok ? "ok" : ""}"><b aria-label="${ok ? "Đúng" : "Sai"}">${ok ? "✓" : "✗"}</b><span><span class="hz" lang="zh-CN">${ws.join("")}</span><i>${ws.map(r => gramPy(r, g)).filter(Boolean).join(" ")}</i></span></p>`; };
   const voc = gramWords(g);
@@ -606,6 +681,7 @@ function gramFrame(g) {
 }
 // Tự gõ lại cả câu bằng chữ Hán hoặc pinyin; từ nào gõ đúng thì hiện ra, phần cấu trúc giữ màu
 function startWrite(list) {
+  act("write");
   runRounds(list, (box, w, done) => {
     const mk = w.g && gramMark(w.g, w.s); let help = 0, over = false; setFont();
     box.innerHTML = `<p class="muted" style="text-align:center">Viết câu này bằng chữ Hán, hoặc gõ pinyin</p><div class="q"><p class="mean">${esc(w.sm)}</p>${w.g ? gramHint(w.g, w.s) : ""}</div>
@@ -622,6 +698,7 @@ function startWrite(list) {
   });
 }
 function startOrder(list) {
+  act("order");
   runRounds(list || pool(8, w => w.s && w.s.length >= 4), (box, w, done) => {
     const goal = w.s.map(onlyHan); let bank = shuffle(goal.map((t, i) => ({ t, i }))), line = [];
     if (bank.every((x, i) => x.t === goal[i])) bank.reverse();
@@ -645,6 +722,7 @@ function startOrder(list) {
   });
 }
 function startWriting(words) {
+  act("stroke");
   const seen = new Set(), list = words.flatMap(w => [...w.h].map(c => ({ c, w }))).filter(x => !seen.has(x.c) && seen.add(x.c));
   runRounds(list, (box, { c, w }, done) => {
     box.innerHTML = `<div class="stack" style="display:grid;justify-items:center;text-align:center;padding-top:1rem"><div><span class="py">${esc(w.p)}</span><p>${esc(w.m)}, viết chữ <span class="hz" style="font-size:1.75rem">${c}</span></p></div>
@@ -671,7 +749,7 @@ function read() {
   on("[data-r]", b => openReading(READINGS[b.dataset.r]));
 }
 function openReading(r) {
-  enter();
+  enter(); act("doc");
   setFont(); window.scrollTo(0, 0);
   const opts = shuffle(r.ask.slice(1));
   app.innerHTML = `<div class="study stack"><h1 class="hz" style="font-size:2.25rem" lang="zh-CN">${r.t}</h1>
@@ -730,7 +808,7 @@ function enter() {
   overlay = true; showBack();
   if (!history.state?.s) try { history.pushState({ s: 1 }, ""); } catch { /* vẫn thoát được bằng route */ }
 }
-function exit() { stopPlay(); synth?.cancel(); busy = false; keyHandler = null; history.state?.s ? history.back() : route(); }
+function exit() { cur = null; stopPlay(); synth?.cancel(); busy = false; keyHandler = null; history.state?.s ? history.back() : route(); }
 const parentOf = h => { const a = h.replace("#", "").split("/"); return a[0] === "lib" && a.length > 1 ? (a.length > 3 ? a.slice(0, 3).join("/") : a[2] === "tatca" ? `lib/${a[1]}/tu` : "lib") : a[0] === "chat" && a[1] ? "chat" : TAB[a[0]] || "home"; };
 function goBack() {
   if (dlg.open) return dlg.close();
@@ -743,11 +821,11 @@ window.addEventListener("popstate", () => {
   if (location.hash !== trail.at(-1)) return; // sang trang khác thì hashchange lo
   if (history.state?.s) { if (!overlay) history.back(); } else if (overlay) route();
 });
-const PAGES = { home, practice, read, lib: (...a) => library(...a), book: () => library(), settings: () => settings(), ghep: () => matchHome(), video: () => videoHome(), chat: (...a) => chatPage(...a) };
-const TAB = { ghep: "practice", video: "practice", chat: "practice", book: "lib" };
+const PAGES = { home, nhatky: () => journal(), practice, read, lib: (...a) => library(...a), book: () => library(), settings: () => settings(), ghep: () => matchHome(), video: () => videoHome(), chat: (...a) => chatPage(...a) };
+const TAB = { nhatky: "practice", ghep: "practice", video: "practice", chat: "practice", book: "lib" };
 function route() {
   const [name, ...rest] = decodeURIComponent(location.hash.slice(1)).split("/"), p = Object.hasOwn(PAGES, name) ? name : "home";
-  overlay = false; busy = false; keyHandler = null; synth?.cancel(); stopPlay(); if (dlg.open) dlg.close();
+  overlay = false; busy = false; cur = null; keyHandler = null; synth?.cancel(); stopPlay(); if (dlg.open) dlg.close();
   const h = location.hash;
   if (replaceTop) { trail.pop(); replaceTop = false; }
   if (trail.at(-2) === h) trail.pop(); else if (trail.at(-1) !== h) trail.push(h);
