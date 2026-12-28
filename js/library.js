@@ -58,7 +58,7 @@ function searchAll(q) {
 
 /* ---------- Từ vựng ---------- */
 const tabs = (lv, at) => lv == 8 ? `<div class="row"><a class="btn" href="#chat">Đọc đoạn chat</a></div>` : `<div class="tabs"><a href="#lib/${lv}/tu" ${at === "tu" ? 'aria-current="page"' : ""}>Từ vựng <small>${pct(knownIn(BY_LV[lv]), BY_LV[lv].length)}</small></a><a href="#lib/${lv}/np" ${at === "np" ? 'aria-current="page"' : ""}>Ngữ pháp <small>${pct(gramKnown(lv), gramOf(lv).length)}</small></a></div>`;
-const wordTable = (ws, showLv) => `<ul class="list vlist">${ws.map(w => `<li><button class="vrow" data-word="${w.id}"><span class="hz k${rec(w) ? ink(w) : 3}" lang="zh-CN">${w.h}</span><span class="vp"><b>${esc(w.p)}</b><span class="muted">${esc(w.hv)}</span></span><span class="vm">${esc(w.m)}${showLv ? ` <span class="muted">(${NAME(w.lv)})</span>` : ""}</span></button><button class="say" data-say="${w.h}" aria-label="Nghe ${w.h}">Nghe</button></li>`).join("")}</ul>`;
+const wordTable = (ws, showLv) => `<ul class="list vlist">${ws.map(w => `<li>${spk(w)}<button class="vrow" data-word="${w.id}"><span class="hz k${rec(w) ? ink(w) : 3}" lang="zh-CN">${w.h}</span><span class="vp"><b>${esc(w.p)}</b><span class="muted">${esc(w.hv)}</span></span><span class="vm">${esc(w.m)}${showLv ? ` <span class="muted">(${NAME(w.lv)})</span>` : ""}</span></button></li>`).join("")}</ul>`;
 function wordList(lv) {
   const ls = lessonsOf(lv), next = ls.findIndex(l => l.words.some(w => !rec(w)));
   app.innerHTML = `<div class="stack">${crumbs(["Thư viện", "#lib"], [NAME(lv)])}<h1>${NAME(lv)}</h1>${tabs(lv, "tu")}

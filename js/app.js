@@ -156,11 +156,25 @@ function findVoice() {
   voice = v.find(x => /tingting|xiaoxiao|google/i.test(x.name)) || v[0] || null;
 }
 findVoice(); synth?.addEventListener?.("voiceschanged", findVoice);
+// Có trình duyệt nhận lệnh đọc rồi kết thúc ngay mà không ra tiếng: báo cho người học biết
+let muteTold = false;
+function muteNote() {
+  if (muteTold) return; muteTold = true;
+  const p = document.createElement("p"); p.className = "toast"; p.setAttribute("role", "status");
+  p.innerHTML = `<span>Trình duyệt này không phát được giọng đọc. Hãy mở web bằng Chrome hoặc Safari.</span><button class="btn">Đã hiểu</button>`;
+  p.querySelector("button").onclick = () => p.remove(); (dlg.open ? dlg : document.body).append(p);
+}
+// Gọi onmute nếu câu đọc kết thúc mà chưa hề bắt đầu
+function watchMute(u, onmute = () => {}) {
+  let began = false; const t = performance.now();
+  u.addEventListener("start", () => { began = true; });
+  u.addEventListener("end", () => { if (!began && performance.now() - t < 150) { muteNote(); onmute(); } });
+}
 function speak(text, rate = S.set.rate) {
-  if (!synth) return;
+  if (!synth) return muteNote();
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "zh-CN"; u.rate = rate; if (voice) u.voice = voice;
+  u.lang = "zh-CN"; u.rate = rate; if (voice) u.voice = voice; watchMute(u);
   synth.speak(u);
 }
 const autoSpeak = t => S.set.auto && speak(t);
@@ -226,6 +240,9 @@ const miniSent = w => { const x = exampleOf(w); return x ? `<span class="mini" l
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = { say: svg('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>'), try: svg('<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.200c-.8.4-1.100.9-1.100 1.800M12 16.800v.1"/>'),
   more: svg('<path d="M5 6h14M5 12h14M5 18h9"/>'), pic: svg('<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M4 16.500 9 12l3.500 3 3-2.500 4.500 4"/><circle cx="15.500" cy="9" r="1.300"/>'), swap: svg('<path d="M4 8.500h14l-3.500-3.500M20 15.500H6l3.500 3.500"/>') };
+// Loa cạnh từ. spk là nút riêng; spkIn nằm trong một thẻ bấm được nên chỉ là vùng chạm
+const spk = w => `<button class="spk" data-say="${w.h}" aria-label="Nghe ${w.h}">${ICON.say}</button>`;
+const spkIn = w => `<span class="spk" data-say="${w.h}" title="Nghe" aria-hidden="true">${ICON.say}</span>`;
 const iconSay = w => `<button class="icon" data-say="${w.h}">${ICON.say}<span>Nghe</span></button>`;
 const iconTry = w => `<button class="icon" data-try="${w.id}">${ICON.try}<span>Thử</span></button>`;
 let singId = 0;
@@ -257,7 +274,7 @@ document.addEventListener("click", e => {
     all.forEach(s => s.classList.toggle("all", show));
     py.textContent = show ? "Ẩn pinyin" : "Hiện pinyin";
   }
-  if (wd) openWord(BY_ID[wd.dataset.word]);
+  if (wd && !say) openWord(BY_ID[wd.dataset.word]);
 });
 
 /* ---------- Câu và từ liên quan ---------- */
@@ -299,7 +316,7 @@ function writer(el, ch, opts = {}, fail) {
 }
 
 function openWord(w) {
-  dlg.innerHTML = `<div class="stack"><div class="row" style="justify-content:space-between">${cells(w.h)}${picHtml(picOf(w))}<button class="btn" data-close>Đóng</button></div>
+  dlg.innerHTML = `<div class="stack"><div class="row" style="justify-content:space-between"><span class="wsp">${cells(w.h)}${spk(w)}</span>${picHtml(picOf(w))}<button class="btn" data-close>Đóng</button></div>
     <p class="py">${esc(w.p)}</p><p class="mean">${esc(w.m)}</p><p class="muted">${NAME(w.lv)}. Hán Việt: ${esc(w.hv)}.${w.tr ? ` Phồn thể: <span class="hz" lang="zh-Hant">${w.tr}</span>.` : ""} Mức nhớ: ${INK[ink(w)]}.</p>
     ${w.tip ? `<p class="tip">${esc(w.tip)}</p>` : ""}${wordSent(w)}${family(w)}
     <div class="row"><button class="btn main" data-say="${w.h}">Nghe từ</button><button class="btn" data-write>Tập viết</button>${rec(w) ? "" : `<button class="btn" data-learn>Học từ này</button>`}</div></div>`;
@@ -312,8 +329,8 @@ dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 
 /* ---------- Thẻ úp: bấm mới thấy từ và hình ---------- */
 const flipCard = (w, i) => `<li><button class="flip" data-flip="${w.id}" aria-expanded="false"><span class="fno">${i + 1}</span><span class="fq"></span></button></li>`;
-const flipFront = (w, side) => side === "h" ? `<span class="hz fhz" lang="zh-CN">${w.h}</span>` : `<span>${esc(w.m)}</span>`;
-const flipBack = w => { const s = miniSent(w); return `<span class="fz">${picHtml(picOf(w), "sm")}${cells(w.h)}<span class="py">${esc(w.p)}</span></span><b class="fm">${esc(w.m)}</b>${s ? `<span class="fex">${s}</span>` : ""}`; };
+const flipFront = (w, side) => side === "h" ? `<span class="wsp"><span class="hz fhz" lang="zh-CN">${w.h}</span>${spkIn(w)}</span>` : `<span>${esc(w.m)}</span>`;
+const flipBack = w => { const s = miniSent(w); return `<span class="fz">${picHtml(picOf(w), "sm")}<span class="wsp">${cells(w.h)}${spkIn(w)}</span><span class="py">${esc(w.p)}</span></span><b class="fm">${esc(w.m)}</b>${s ? `<span class="fex">${s}</span>` : ""}`; };
 function flipGrid(ws, side = "h") {
   return `<ul class="flips" data-side="${side}">${ws.map((w, i) => flipCard(w, i).replace('<span class="fq"></span>', `<span class="fq">${flipFront(w, side)}</span>`)).join("")}</ul>`;
 }
@@ -322,15 +339,15 @@ function setFlip(b, open) {
   b.setAttribute("aria-expanded", open);
   b.querySelector(".fq").innerHTML = open ? flipBack(w) : flipFront(w, side);
   b.nextElementSibling?.remove();
-  if (open) b.insertAdjacentHTML("afterend", `<span class="fact">${iconSay(w)}${iconTry(w)}<button class="icon" data-word="${w.id}">${ICON.more}<span>Thêm</span></button></span>`);
+  if (open) b.insertAdjacentHTML("afterend", `<span class="fact">${iconTry(w)}<button class="icon" data-word="${w.id}">${ICON.more}<span>Thêm</span></button></span>`);
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-flip]");
-  if (b) { const open = b.getAttribute("aria-expanded") !== "true"; setFlip(b, open); if (open) autoSpeak(BY_ID[b.dataset.flip].h); }
+  if (b && !e.target.closest("[data-say]")) { const open = b.getAttribute("aria-expanded") !== "true"; setFlip(b, open); if (open) autoSpeak(BY_ID[b.dataset.flip].h); }
 });
 
 /* ---------- Trang: Hôm nay ---------- */
-const wordBtn = (w, k = "") => `<button class="w" data-word="${w.id}">${picHtml(picOf(w), "sm")}${cells(w.h, k)}<small><b>${esc(w.p)}</b>${esc(w.m)}</small></button>`;
+const wordBtn = (w, k = "") => `<button class="w" data-word="${w.id}">${picHtml(picOf(w), "sm")}<span class="wsp">${cells(w.h, k)}${spkIn(w)}</span><small><b>${esc(w.p)}</b>${esc(w.m)}</small></button>`;
 // 0.1% mỗi ngày: đường cong 1,001^n trong một năm, chấm tròn là số ngày đã học
 function growth() {
   const d = Object.values(S.log).filter(x => x.a).length, pct = n => ((1.001 ** n - 1) * 100).toLocaleString("en", { maximumFractionDigits: 1 });
@@ -403,7 +420,7 @@ const blank = w => { return w.s.map(t => { if (onlyHan(t) === w.h) { return `<sp
 let keyHandler = null;
 document.addEventListener("keydown", e => { if (keyHandler && !dlg.open && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) keyHandler(e); });
 const answerBox = (w, ok) => `<p class="verdict ${ok ? "yes" : "no"}">${ok ? "Đúng rồi" : "Chưa đúng, xem lại nhé"}</p>
-  <div class="row">${picHtml(picOf(w), "sm")}${ok ? "" : cells(w.h).replace('class="cells', 'style="--s:3.5rem" class="cells')}<div><span class="py">${esc(w.p)}</span> <span class="hz" style="font-size:1.5rem">${w.h}</span><br>${esc(w.m)} <span class="muted">(Hán Việt: ${esc(w.hv)})</span></div></div>
+  <div class="row">${picHtml(picOf(w), "sm")}${ok ? "" : cells(w.h).replace('class="cells', 'style="--s:3.5rem" class="cells')}<div><span class="py">${esc(w.p)}</span> <span class="hz" style="font-size:1.5rem">${w.h}</span> ${spk(w)}<br>${esc(w.m)} <span class="muted">(Hán Việt: ${esc(w.hv)})</span></div></div>
   ${!ok && w.tip ? `<p class="tip">${esc(w.tip)}</p>` : ""}${wordSent(w)}`;
 
 function askChoice(box, type, w, done) {

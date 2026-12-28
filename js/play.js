@@ -77,7 +77,8 @@ const say = text => new Promise(done => {
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "zh-CN"; u.rate = S.set.rate; u.voice = voice;
-  u.onend = u.onerror = done; setTimeout(done, ms * 2 + 1500);
+  let mute = false; watchMute(u, () => { mute = true; setTimeout(done, ms); }); // không ra tiếng thì vẫn giữ nhịp để kịp đọc
+  u.onend = u.onerror = () => { if (!mute) done(); }; setTimeout(done, ms * 2 + 1500);
   synth.speak(u);
 });
 function playWords(words) {
