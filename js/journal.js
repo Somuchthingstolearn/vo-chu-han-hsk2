@@ -10,7 +10,7 @@ function placeOf(h) {
   if (p === "chat") return CHATS[lv - 1] ? { name: "Đoạn chat", sub: "" } : null;
   if (p !== "lib" || !BY_LV[lv]) return null;
   if (!n) return { name: `${part === "np" ? "Ngữ pháp " : ""}${NAME(lv)}`, sub: "" };
-  if (part === "np") { const g = gramOf(lv)[n - 1]; return g ? { name: g[3], sub: `${NAME(lv)}, ngữ pháp ${n}`, done: !!S.gram[gramKey(g)], next: gramOf(lv)[n] && `lib/${lv}/np/${+n + 1}` } : null; }
+  if (part === "np") { const g = gramOf(lv)[n - 1]; const od = gramOrder(lv), nx = od[od.indexOf(+n) + 1], bk = gramLesson(lv, n); return g ? { name: g[3], sub: `${NAME(lv)}, ngữ pháp ${bk ? `bài ${bk}` : n}`, done: !!S.gram[gramKey(g)], next: nx && `lib/${lv}/np/${nx}` } : null; }
   const ls = lessonsOf(lv), l = ls[n - 1]; if (!l) return null;
   const k = knownIn(l.words);
   return { name: l.name, sub: `${NAME(lv)}, bài ${n}`, k, all: l.words.length, done: k === l.words.length, next: ls[n] && `lib/${lv}/tu/${+n + 1}` };
@@ -24,7 +24,7 @@ function resumeCard() {
     if (i < 0) return "";
     h = `lib/${lv}/tu/${i + 1}`; p = placeOf(h); label = "Bài nên học";
   } else if (p.done && p.next) { h = p.next; p = placeOf(h); label = "Bài tiếp theo"; }
-  return `<a class="resume" href="#${h}"><span class="rtext"><span class="muted">${label}</span><b>${esc(p.name)}</b><span class="muted">${p.sub}${p.all ? `, đã học ${p.k}/${p.all} từ` : p.done ? ", đã hiểu" : ""}</span>${p.all ? `<span class="bar"><i style="width:${p.k / p.all * 100}%"></i></span>` : ""}</span><span class="btn main">Học tiếp</span></a>`;
+  return `<a class="resume" href="#${h}${p.all ? "/hoc" : ""}"><span class="rtext"><span class="muted">${label}</span><b>${esc(p.name)}</b><span class="muted">${p.sub}${p.all ? `, đã học ${p.k}/${p.all} từ` : p.done ? ", đã hiểu" : ""}</span>${p.all ? `<span class="bar"><i style="width:${p.k / p.all * 100}%"></i></span>` : ""}</span><span class="btn main">Học tiếp</span></a>`;
 }
 const todayLine = () => {
   const l = S.log[today()], n = S.hist.filter(x => dayOf(x.t) === today()).length;

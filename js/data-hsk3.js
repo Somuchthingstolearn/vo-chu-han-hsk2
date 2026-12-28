@@ -8,7 +8,7 @@ HSK_RAW[3] = `
 地|dì|địa|đất, sàn nhà|
 被|bèi|bị|bị, được (câu bị động)|
 又|yòu|hựu|lại|
-把|bǎ|bả|(đưa tân ngữ lên trước động từ); cái, chiếc (ghế, ô)|
+把|bǎ|bả|đem, lấy (đưa đồ vật lên trước hành động); cái, chiếc (đếm ghế, ô)|
 得|děi|đắc|phải|
 得|dé|đắc|được, đạt được|
 发展|fāzhǎn|phát triển|phát triển|發展
@@ -58,7 +58,7 @@ HSK_RAW[3] = `
 只是|zhǐshì|chích thị|chỉ, chỉ là; có điều|
 不同|bùtóng|bất đồng|khác nhau|
 参加|cānjiā|tham gia|tham gia|參加
-老|lǎo|lão|già; (đứng trước họ: 老赵) lão|
+老|lǎo|lão|già; đặt trước họ để gọi thân mật: 老王|
 文化|wénhuà|văn hóa|văn hóa|
 得到|dédào|đắc đáo|đạt được, nhận được|
 比较|bǐjiào|tỉ giảo|tương đối, khá; so sánh|比較
@@ -76,7 +76,7 @@ HSK_RAW[3] = `
 其实|qíshí|kỳ thực|thật ra|其實
 放|fàng|phóng|đặt, để|
 解决|jiějué|giải quyết|giải quyết|解決
-受|shòu|thụ|nhận, được (受欢迎: được yêu thích)|
+受|shòu|thụ|nhận, được, chịu|
 头|tóu|đầu|đầu|頭
 关注|guānzhù|quan chú|quan tâm, theo dõi|關注
 安全|ānquán|an toàn|an toàn|
@@ -85,7 +85,7 @@ HSK_RAW[3] = `
 以上|yǐshàng|dĩ thượng|trở lên, trên|
 先|xiān|tiên|trước, trước tiên|
 加|jiā|gia|thêm|
-行|xíng|hành|được, ổn|
+行|xíng|hành|được, ổn, đồng ý|
 环境|huánjìng|hoàn cảnh|môi trường|環境
 信|xìn|tín|lá thư|
 决定|juédìng|quyết định|quyết định|決定
@@ -95,13 +95,13 @@ HSK_RAW[3] = `
 会议|huìyì|hội nghị|hội nghị, cuộc họp|會議
 水平|shuǐpíng|thủy bình|trình độ|
 以后|yǐhòu|dĩ hậu|sau này, sau khi|以後
-声|shēng|thanh|tiếng (cũng là lượng từ cho âm thanh)|聲
+声|shēng|thanh|tiếng, âm thanh|聲
 过去|guòqù|quá khứ|quá khứ, trước đây|過去
-越|yuè|việt|càng (越……越……)|
+越|yuè|việt|càng|
 站|zhàn|trạm|đứng|
 卡|kǎ|ca|thẻ|
 一般|yībān|nhất ban|thường, nói chung; bình thường|
-子|zi|tử|con; (hậu tố danh từ); (hậu tố danh từ: 箱子, 桌子, 房子)|
+子|zi|tử|con; chữ cuối của tên đồ vật: 桌子, 箱子|
 经过|jīngguò|kinh quá|đi qua|經過
 机会|jīhuì|cơ hội|cơ hội|機會
 努力|nǔlì|nỗ lực|nỗ lực, cố gắng|
@@ -164,7 +164,7 @@ HSK_RAW[3] = `
 最好|zuìhǎo|tối hảo|tốt nhất là|
 辆|liàng|lượng|chiếc (lượng từ cho xe)|輛
 总是|zǒngshì|tổng thị|luôn luôn|總是
-牛|niú|ngưu|bò cái, bò đực|
+牛|niú|ngưu|con bò, con trâu|
 以为|yǐwéi|dĩ vi|tưởng rằng|以為
 心里|xīnli|tâm lý|trong lòng|心裡
 离开|líkāi|ly khai|rời khỏi|離開
@@ -175,11 +175,11 @@ HSK_RAW[3] = `
 极|jí|cực|cực kỳ (好极了: tuyệt vời)|極
 成绩|chéngjì|thành tích|thành tích, điểm số|成績
 哭|kū|khốc|khóc|
-节|jié|tiết|lễ, tết; đoạn; (lượng từ cho tiết học); tiết (lượng từ cho tiết học)|節
+节|jié|tiết|ngày lễ; tiết học|節
 可爱|kě'ài|khả ái|đáng yêu, dễ thương|可愛
 后来|hòulái|hậu lai|về sau, sau đó|後來
 感到|gǎndào|cảm đáo|cảm thấy|
-挺|tǐng|đĩnh|khá, tương đối|
+挺|tǐng|đĩnh|khá, khá là|
 故事|gùshi|cố sự|câu chuyện|
 方向|fāngxiàng|phương hướng|phương hướng|
 酒|jiǔ|tửu|rượu|
@@ -188,7 +188,7 @@ HSK_RAW[3] = `
 声音|shēngyīn|thanh âm|âm thanh, giọng; âm lượng|聲音
 东|dōng|đông|đông, phía đông|東
 看来|kànlai|khán lai|xem ra|看來
-附近|fùjìn|phụ cận|gần đây, vùng lân cận|
+附近|fùjìn|phụ cận|gần đây, quanh đây|
 愿意|yuànyì|nguyện ý|bằng lòng, sẵn lòng|願意
 身边|shēnbiān|thân biên|bên mình, bên cạnh|身邊
 网站|wǎngzhàn|võng trạm|trang web|網站
@@ -205,7 +205,7 @@ HSK_RAW[3] = `
 脚|jiǎo|cước|bàn chân|腳
 遇到|yùdào|ngộ đáo|gặp phải, gặp|
 鞋|xié|hài|giày|
-毛|máo|mao|lông; mao (một phần mười tệ); hào (một phần mười tệ, khẩu ngữ)|
+毛|máo|mao|lông; hào (1/10 tệ)|
 北|běi|bắc|bắc, phía bắc|
 怎样|zěnyàng|chẩm dạng|như thế nào|怎樣
 体育|tǐyù|thể dục|thể thao, thể dục|體育
@@ -249,7 +249,7 @@ HSK_RAW[3] = `
 忘记|wàngjì|vong ký|quên|忘記
 旧|jiù|cựu|cũ|舊
 司机|sījī|ty cơ|tài xế|司機
-封|fēng|phong|niêm phong, bịt kín; (lượng từ cho thư); bức, lá (lượng từ cho thư)|
+封|fēng|phong|lá, bức (đếm thư); dán kín|
 直到|zhídào|trực đáo|mãi đến, cho đến khi|
 饿|è|ngạ|đói|餓
 草|cǎo|thảo|cỏ|
@@ -258,7 +258,7 @@ HSK_RAW[3] = `
 不但|bùdàn|bất đãn|không những|
 热情|rèqíng|nhiệt tình|nhiệt tình|熱情
 新年|xīnnián|tân niên|năm mới|
-瘦|shòu|sấu|gầy, ốm|
+瘦|shòu|sấu|gầy|
 羊|yáng|dương|cừu, dê|
 借|jiè|tá|cho mượn; mượn|
 中间|zhōngjiān|trung gian|ở giữa|中間
@@ -308,13 +308,13 @@ HSK_RAW[3] = `
 奇怪|qíguài|kỳ quái|kỳ lạ|
 不久|bùjiǔ|bất cửu|không lâu|
 同事|tóngshì|đồng sự|đồng nghiệp|
-角|jiǎo|giác|sừng; góc; hào (một phần mười tệ); giác (một phần mười tệ, văn viết)|
+角|jiǎo|giác|góc; sừng; hào (1/10 tệ)|
 见面|jiànmiàn|kiến diện|gặp mặt|見面
 不见|bùjiàn|bất kiến|không thấy, mất tăm|不見
 报纸|bàozhǐ|báo chỉ|báo|報紙
 兴趣|xìngqù|hứng thú|hứng thú, sở thích|興趣
 碗|wǎn|oản|bát, tô|
-感冒|gǎnmào|cảm mạo|bị cảm lạnh; cảm lạnh|
+感冒|gǎnmào|cảm mạo|bị cảm|
 名单|míngdān|danh đơn|danh sách|名單
 牙|yá|nha|răng|
 公园|gōngyuán|công viên|công viên|公園
@@ -332,13 +332,13 @@ HSK_RAW[3] = `
 锻炼|duànliàn|đoán luyện|rèn luyện, tập thể dục|鍛鍊
 男生|nánshēng|nam sinh|nam sinh, bạn nam|
 号码|hàomǎ|hiệu mã|số (điện thoại, phòng…)|號碼
-员|yuán|viên|thành viên; nhân viên; (hậu tố chỉ người làm việc gì) viên: 运动员, 服务员|員
+员|yuán|viên|người làm một việc: 服务员, 运动员|員
 节日|jiérì|tiết nhật|ngày lễ|節日
 东北|dōngběi|đông bắc|đông bắc|東北
 对话|duìhuà|đối thoại|đối thoại|對話
 好久|hǎojiǔ|hảo cửu|rất lâu|
 尝|cháng|thường|nếm, ăn thử|嘗
-生气|shēngqì|sinh khí|tức giận|生氣
+生气|shēngqì|sinh khí|tức giận, bực|生氣
 南方|nánfāng|nam phương|miền Nam, phương nam|
 到处|dàochù|đáo xứ|khắp nơi|到處
 夫妻|fūqī|phu thê|vợ chồng|
@@ -358,9 +358,9 @@ HSK_RAW[3] = `
 晚会|wǎnhuì|vãn hội|dạ hội, đêm liên hoan|晚會
 安静|ānjìng|an tĩnh|yên tĩnh|安靜
 啤酒|píjiǔ|tì tửu|bia|
-刻|kè|khắc|khắc, mười lăm phút|
+刻|kè|khắc|mười lăm phút; khắc|
 常见|chángjiàn|thường kiến|thường thấy, phổ biến|常見
-得分|défēn|đắc phân|ghi điểm; điểm số|
+得分|défēn|đắc phân|ghi điểm|
 客人|kèrén|khách nhân|khách|
 校长|xiàozhǎng|hiệu trưởng|hiệu trưởng|校長
 身高|shēngāo|thân cao|chiều cao (người)|
@@ -436,7 +436,7 @@ HSK_RAW[3] = `
 秋天|qiūtiān|thu thiên|mùa thu|
 出院|chūyuàn|xuất viện|xuất viện|
 有名|yǒumíng|hữu danh|nổi tiếng|
-过节|guòjié|quá tiết|ăn lễ, ăn Tết|過節
+过节|guòjié|quá tiết|ăn mừng ngày lễ|過節
 体育馆|tǐyùguǎn|thể dục quán|nhà thi đấu, nhà thể thao|體育館
 画家|huàjiā|họa gia|họa sĩ|畫家
 筷子|kuàizi|khoái tử|đũa|
@@ -488,7 +488,7 @@ HSK_RAW[3] = `
 黑板|hēibǎn|hắc bản|bảng đen|
 牙刷|yáshuā|nha loát|bàn chải đánh răng|
 一块儿|yīkuàir|nhất khối nhi|cùng nhau|一塊兒
-字典|zìdiǎn|tự điển|tự điển|
+字典|zìdiǎn|tự điển|từ điển chữ Hán|
 红绿灯|hónglǜdēng|hồng lục đăng|đèn giao thông|紅綠燈
 冰激凌|bīngjīlíng|băng kích lăng|kem|
 勺子|sháozi|chước tử|thìa, muỗng|
@@ -497,7 +497,7 @@ HSK_RAW[3] = `
 雨衣|yǔyī|vũ y|áo mưa|
 后年|hòunián|hậu niên|năm sau nữa|後年
 聊天儿|liáotiānr|liêu thiên nhi|nói chuyện phiếm|聊天兒
-点|diǎn|điểm|giờ; gọi (món)|點
+点|diǎn|điểm|giờ; gọi món|點
 别的|biéde|biệt đích|khác, cái khác|別的
 担心|dānxīn|đảm tâm|lo lắng|擔心
 的话|dehuà|đích thoại|nếu … thì (cuối vế điều kiện)|的話

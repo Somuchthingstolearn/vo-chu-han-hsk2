@@ -32,8 +32,8 @@ const HSK2_RAW = `
 329|打开|dǎkāi|đả khai|mở ra|打 (dùng tay) + 开 (mở): dùng tay mở ra.|请 打开 书。|qǐng dǎkāi shū|Mời mở sách ra.
 330|但|dàn|đãn|nhưng|亻 (người) + 旦 (bình minh): người dậy sớm, nhưng còn buồn ngủ.|他 很 累， 但 很 高兴。|tā hěn lèi dàn hěn gāoxìng|Anh ấy rất mệt nhưng rất vui.
 331|但是|dànshì|đãn thị|nhưng mà|Là 但 thêm 是. Hay đi cặp: 虽然……但是…… (tuy... nhưng...).|我 想 去， 但是 没 有 时间。|wǒ xiǎng qù dànshì méi yǒu shíjiān|Tôi muốn đi nhưng không có thời gian.
-332|得|de|đắc|(trợ từ) động từ + 得 + mức độ|Đứng sau động từ để nói làm thế nào: 跑得快 = chạy nhanh.|他 跑 得 很 快。|tā pǎo de hěn kuài|Anh ấy chạy rất nhanh.
-333|地|de|địa|(trợ từ) cách làm + 地 + động từ|Đứng trước động từ: 高兴地说 = nói một cách vui vẻ. Có bộ 土 (đất).|她 高兴 地 笑 了。|tā gāoxìng de xiào le|Cô ấy cười vui vẻ.
+332|得|de|đắc|đặt sau hành động để nói làm thế nào|Đứng sau động từ để nói làm thế nào: 跑得快 = chạy nhanh.|他 跑 得 很 快。|tā pǎo de hěn kuài|Anh ấy chạy rất nhanh.
+333|地|de|địa|một cách (đặt trước hành động)|Đứng trước động từ: 高兴地说 = nói một cách vui vẻ. Có bộ 土 (đất).|她 高兴 地 笑 了。|tā gāoxìng de xiào le|Cô ấy cười vui vẻ.
 334|等|děng|đẳng|đợi|竹 (tre) + 寺 (chùa): đứng dưới bụi tre trước chùa để đợi.|请 等 我 一下。|qǐng děng wǒ yíxià|Xin đợi tôi một chút.
 335|地铁|dìtiě|địa thiết|tàu điện ngầm|地 (đất) + 铁 (sắt): đường sắt dưới đất.|我 坐 地铁 上班。|wǒ zuò dìtiě shàngbān|Tôi đi làm bằng tàu điện ngầm.
 336|点|diǎn|điểm|gọi (món); giờ; chấm|Bốn chấm 灬 ở dưới: chấm chấm lên thực đơn để gọi món.|你 想 点 什么 菜？|nǐ xiǎng diǎn shénme cài|Bạn muốn gọi món gì?
@@ -190,7 +190,7 @@ const HSK2_RAW = `
 487|丈夫|zhàngfu|trượng phu|chồng|Hán Việt "trượng phu". 夫 là người đàn ông.|她 丈夫 在 北京 工作。|tā zhàngfu zài běijīng gōngzuò|Chồng cô ấy làm việc ở Bắc Kinh.
 488|这么|zhème|giá ma|như thế này, thế này|这 (này) + 么: như này. So với 那么 (như kia).|今天 怎么 这么 冷？|jīntiān zěnme zhème lěng|Sao hôm nay lạnh thế này?
 489|这样|zhèyàng|giá dạng|như thế này, kiểu này|这 (này) + 样 (dạng): dạng này.|这个 字 要 这样 写。|zhège zì yào zhèyàng xiě|Chữ này phải viết như thế này.
-490|着|zhe|trước|(trợ từ) đang ở trạng thái|Dưới có 目 (mắt), giống 看. Động từ + 着: đang giữ nguyên trạng thái.|门 开 着 呢。|mén kāi zhe ne|Cửa đang mở mà.
+490|着|zhe|trước|đang (giữ nguyên như thế)|Dưới có 目 (mắt), giống 看. Động từ + 着: đang giữ nguyên trạng thái.|门 开 着 呢。|mén kāi zhe ne|Cửa đang mở mà.
 491|正|zhèng|chính|đang; đúng lúc|一 (vạch đích) + 止 (dừng): dừng đúng vạch.|我 正 想 给 你 打 电话。|wǒ zhèng xiǎng gěi nǐ dǎ diànhuà|Tôi đang định gọi cho bạn.
 492|周|zhōu|chu|tuần|"Chu" trong "chu kỳ": một vòng bảy ngày.|下 周 我们 有 考试。|xià zhōu wǒmen yǒu kǎoshì|Tuần sau chúng tôi có bài thi.
 493|准备|zhǔnbèi|chuẩn bị|chuẩn bị|Hán Việt là "chuẩn bị", đọc cũng gần giống.|你 准备 好 了 吗？|nǐ zhǔnbèi hǎo le ma|Bạn chuẩn bị xong chưa?

@@ -1,51 +1,53 @@
-// Chủ đề cho từng bài. HSK 1 và HSK 3 xếp tay; HSK 4–9 xếp tự động: theo nghĩa trước, còn lại theo họ chữ (các từ dùng chung một chữ Hán)
+// HSK 1–3 chia theo số bài và thứ tự từ mới của giáo trình 新HSK教程 (bản 2026); tên bài do web tự đặt. HSK 4–9 xếp tự động: theo nghĩa trước, còn lại theo họ chữ (các từ dùng chung một chữ Hán)
 const TOPIC_LISTS = {
-  1: `Chào hỏi và lịch sự: 你好 您 请 请问 谢谢 不客气 对不起 没关系 没事 再见 喂 叫 名字 认识 先生 女士 说 说话
-Tôi, bạn và mọi người: 我 你 他 她 它 我们 你们 他们 她们 它们 们 谁 人 大家 男 女
-Gia đình và bạn bè: 家 家人 爸爸 妈妈 哥哥 姐姐 弟弟 妹妹 儿子 女儿 孩子 朋友 男朋友 女朋友 同学 小朋友 爱
-Con số: 一 二 三 四 五 六 七 八 九 十 零 两 百 千 半 一半 几 多少
-Giờ giấc trong ngày: 早上 上午 中午 下午 晚上 早 晚 白天 现在 点 分 分钟 小时 时候 时间
-Ngày, tháng, năm: 今天 明天 昨天 日 号 星期 星期日 星期天 月 年 今年 明年 去年 岁 天
-Ăn uống: 吃 喝 饭 早饭 午饭 晚饭 菜 米饭 面包 面条儿 包子 饺子 鸡蛋 水果 苹果 水 茶 牛奶 好吃 做饭
-Trường học: 学校 大学 中学 小学 学生 大学生 中学生 小学生 老师 上学 上课 下课 课 学 学习
-Đọc, viết và ngôn ngữ: 书 本 读 读书 写 字 汉字 汉语 中文 中国 国 问 问题 知道
-Công việc và đi lại: 工作 公司 上班 下班 忙 休息 车 开 开车 出租车 火车 飞机 坐 去 来 回 到 找
-Nơi chốn: 商店 店 超市 书店 饭店 医院 电影院 房间 住 里 外 外边 前 后 上 下 边 在
-Mua sắm và đồ vật: 买 卖 钱 元 块 贵 便宜 东西 衣服 穿 杯子 桌子 椅子 件 手机 电脑 电视 电话 打电话 给
-Sinh hoạt và sức khỏe: 医生 生病 病 看病 睡觉 睡 起床 做 口 猫 狗
-Giải trí và cảm xúc: 玩 好玩儿 电影 唱 歌 听 听见 好听 看 看见 见 好看 喜欢 高兴 想 觉得
-Thời tiết và miêu tả: 天气 热 冷 下雨 雨 雪 大 小 多 少 好 新 漂亮 真 太 很 非常
-Cái này, cái kia: 这 那 哪 这个 那个 哪个 这些 那些 哪些 这里 那里 哪里 这儿 那儿 哪儿 这边 那边
-Hỏi, có và không: 什么 怎么 怎么样 吗 呢 吧 的 了 是 有 没有 不 不要 要 会 能 可以 对
-Từ nối và lượng từ: 和 也 都 还 再 只 正在 个 些 一些 有些 有的 一点儿 有点儿 一下 事 第`,
-  3: `Gia đình và mọi người: 夫妻 爱人 结婚 姐妹 阿姨 叔叔 邻居 客人 大人 老人 女人 男人 女生 男生 出生 养 照顾 分开
-Tính cách và nghề nghiệp: 年轻 老 聪明 热情 认真 努力 小心 可爱 名人 有名 身高 胖 瘦 矮 画家 司机 经理 校长 同事
-Cơ thể và sức khỏe: 头 脸 头发 耳朵 嘴 牙 腿 脚 健康 感冒 发烧 病人 住院 出院 检查 锻炼
-Cảm xúc: 开心 难过 生气 哭 害怕 怕 担心 放心 着急 急 满意 奇怪 感到 心里 愿意 喜爱 兴趣 感兴趣 关心
-Suy nghĩ và ý kiến: 认为 以为 相信 明白 了解 懂得 清楚 忘记 认得 决定 选择 选 同意 要求 打算 注意 关注 习惯 回答
-Ăn uống: 饿 饱 渴 甜 糖 蛋糕 香蕉 西瓜 冰激凌 啤酒 酒 饮料 矿泉水 方便面 菜单 外卖 请客 尝 新鲜 米
-Nhà cửa và đồ dùng: 房子 屋子 室 层 楼梯 电梯 沙发 灯 冰箱 空调 洗衣机 卫生间 碗 盘子 筷子 勺子 瓶子 箱子 搬 搬家
-Quần áo và dọn dẹp: 洗澡 打扫 扫 刷 牙刷 干净 脏 衬衫 裙子 短裤 大衣 上衣 雨衣 鞋 伞 双 换 旧 难看
-Trường học: 年级 班级 初中 校园 学期 课本 课文 作业 练习 练 复习 数学 成绩 得分 难题 放学 留学 留学生 请假 迟到
-Đọc, viết và ngôn ngữ: 语言 外语 句子 句 词典 字典 笔记 笔记本 铅笔 黑板 纸 页 记 故事 文化 历史 讲 对话 段 遍
-Công việc: 办公室 会议 开会 工作日 员 名单 办 服务 参加 完成 结束 经过 机会 水平 提高 发展 用
-Điện thoại, mạng và tin tức: 网站 电子书 邮件 邮箱 信 收到 收 发 聊 聊天儿 听说 新闻 报纸 关机 开机 电 声音 声 耳机 难听
-Đi lại: 汽车 自行车 骑 高铁 船 起飞 晚点 检票 站 马路 路口 路边 红绿灯 街 出发 辆 附近 离开 接
-Du lịch: 游客 护照 行李 宾馆 地图 地点 地方 相机 拍照 照相 照片 照 外地 到处 欢迎 见面 遇见 遇到
-Phương hướng: 东 西 南 北 东方 西方 南方 北方 东北 西北 东南 西南 方向 中 中间 身边 面前 以外 向
-Thiên nhiên và động vật: 海 山 河 树 草 草地 风 冰 太阳 月亮 世界 环境 动物 马 牛 羊 鸡 大熊猫 开花 毛
-Mùa, màu sắc và thay đổi: 春天 夏天 秋天 冬天 季节 季 四季 凉快 刮 蓝 黄色 变 变化 变成
-Thể thao và giải trí: 体育 体育馆 运动员 运动会 比赛 球场 网球 羽毛球 爬 跳 游戏 音乐 表演 节目 晚会
-Ngày lễ và kỳ nghỉ: 节日 节 过节 新年 礼物 放假 假期 休假 周末 前天 后天 前年 后年 做客
-Trong thành phố: 城市 市 国家 小区 园 公园 花园 动物园 图书馆 银行 银行卡 信用卡 卡 家 生活 安静
-Khi nào: 以前 以后 过去 最近 刚 刚才 刚刚 后来 最后 终于 突然 马上 常 常常 总 总是 一直 一会儿 好久 久
-Trước, sau và bao lâu: 先 然后 才 又 越 刻 半天 不久 直到 平时 起 不见 一块儿
-Số lượng và mức độ: 更 最好 比较 差不多 大概 几乎 一共 好多 加 公斤 斤 号码 大小 短 长 角 分 差 极 挺
-Giống, khác và đánh giá: 一样 不同 像 好像 其他 别的 别人 特别 比如 怎样 容易 难 简单 方便 合适 有用 常用 常见 重要 主要
-Giải quyết công việc: 解决 办法 方法 怎么办 帮助 借 还 丢 查 试 放 带 关 发现 发生 影响 受 受到 得到 得
-Từ nối câu: 而且 或 或者 如果 只要 只有 不但 除了 为了 可是 只是 其实 关于 根据 有关 关系 来自 看来 的话
-Nên, phải và được: 应该 该 必须 需要 一定 当然 可 会 不行 不用 行 得 坚持 安全
-Trợ từ và lượng từ: 为 被 把 地 只 只能 种 以上 以下 有些 一般 子 封 咱们 张 一边 点 干`,
+  1: `Chào hỏi: 你好 大家 好 学生 们 老师 您 你们 谢谢 不客气 同学 再见
+Tên và lời xin lỗi: 请问 你 叫 什么 名字 我 不 是 对不起 没关系 没事 很 高兴 认识 也
+Quốc tịch và làm quen: 人 的 中国 中文 这 谁 女朋友 哪 国 她 喂 姐姐 工作 还 忙 吗 对 太 我们 想
+Gia đình, con số và tuổi: 有 多少 个 哥哥 呢 没有 家 几 口 爸爸 妈妈 妹妹 和 儿子 孩子 女儿 岁 他 今年 多 大 一 二 三 四 五 六 七 八 九 十 零 两 百 千
+Ngày tháng và nấu ăn: 今天 号 月 日 星期 星期日 星期天 休息 会 做饭 做 面条儿 饺子 一些 菜 下班 新 电脑 真 好看 喜欢 它
+Số điện thoại và đi siêu thị: 手机 电话 明天 去 哪儿 超市 买 东西 些 牛奶 吃 晚饭 那边 包子 非常 好吃 米饭 怎么 坐 出租车
+Giờ giấc và hẹn gặp: 现在 点 早上 上午 分 课 下午 见 吧 电影院 看 电影 事 上课 半 下课 在 里 晚上 医院 上班 店 分钟 后
+Nơi chốn và chỗ làm: 房间 外 只 小 猫 看见 桌子 下 漂亮 学校 书店 前 能 到 午饭 饭 医生
+Đồ vật ở đâu, học và chơi: 边 那个 外边 椅子 上 本 书 那 第 学习 白天 读书 朋友 唱 歌 好听 电视 狗 玩
+Mua sắm và hỏi giá: 杯子 这边 钱 这些 块 那些 这儿 水果 少 苹果 便宜 商店 衣服 件 元 怎么样 贵 穿 女 男 那儿
+Đang làm gì: 时候 饭店 知道 正在 找 开车 车 读 大学 大学生 学 弟弟 起床 睡觉 睡 那里 哪里 昨天 问 说 要 小朋友
+Thời tiết và khám bệnh: 天气 这里 天 下雨 了 雨 有点儿 觉得 冷 雪 来 公司 生病 看病 病 一点儿 回 再 喝 热 水
+Gọi món lịch sự: 可以 问题 卖 打电话 一下 女士 请 给 早饭 这个 面包 鸡蛋 先生 一半 茶
+Việc đã làm và trường học: 火车 中午 开 有些 有的 写 都 听见 不要 说话 听 哪些 字 汉语 汉字 明年 中学 小学 中学生 小学生 上学 他们 她们 它们 晚
+Du lịch và hẹn ở sân bay: 爱 哪个 去年 男朋友 年 好玩儿 飞机 小时 家人 时间 住 早`,
+  2: `Đón bạn ở Bắc Kinh: 就 让 次 旅游 帮忙 不好意思 已经 介绍 有时 懂 意思
+Đi lại và trường đại học: 公交车 但 车站 远 打车 还是 啊 万 名 网上 外国 间 教室 票 别 过来
+Kế hoạch đi Tây An: 回来 这么 完 一起 出去 洗 自己 拿 手 为什么 不错 送 回去 每 累 出 出来
+Mua quần áo và màu sắc: 过 过 商场 进去 条 裤子 白色 因为 红色 所以 书包 过去 绿色 黑色 颜色 红茶 绿茶
+Đến nhà bạn chơi: 快 下来 上来 上去 下面 等 一会儿 下去 进来 爷爷 奶奶 准备 奶茶 跟 走 酒店 起来
+Tiệc sinh nhật: 生日 忘 画 快乐 打开 长 鱼 肉 地 床 舒服 面
+Thể thao: 从 往 跑 打 篮球 运动 踢 足球 球 得 跑步 游泳 游 爱好 开始
+Nhớ và quên ngày sinh nhật: 手表 左边 比 右边 记得 有意思 点 虽然 但是 花 花 妻子 丈夫 饭馆 左 右
+Đi mua trà sữa: 坏 旁边 男孩儿 这样 个子 那么 高 门口 咖啡 离 近 走路 周
+Khai giảng và thi cử: 开学 门 后面 笔 帮 考试 词 本子 错 题 考 快要 笑
+Đau đầu và sức khỏe: 头 疼 经常 动 着 路上 慢 进 药 身体 时 最 药店
+Thời tiết và so sánh: 事情 晴 正 外面 阴 从小 地铁 楼 站 小时候
+Giờ học và quà năm mới: 教 希望 上面 洗手间 里面 可能 上网 那样 告诉 班
+Đón Tết: 包 过年 没意思 位 前面 小孩儿 女孩儿 姓 眼睛 跳舞
+Muốn quay lại Trung Quốc: 姓名 出国 门票 高中 出门 路 机场 机票 飞 鸟`,
+  3: `Đón người và tìm hành lý: 以为 像 长 身高 米 瘦 接 行李 丢 箱子 号码 好像 重要 着急 护照 应该 站 中间 短 头发 年轻 发现 不见 带 帮助 照片
+Gọi món ở nhà hàng: 菜单 又 饿 渴 饮料 好久 服务 员 双 筷子 勺子 碗 马上 热情 尝 记 用 鸡 张 不用 选 外卖 方便 蛋糕 只 方便面 简单
+Xem nhà và chuyển nhà: 初中 咱们 换 房子 小区 环境 挺 空调 洗衣机 层 花园 灯 关 冰箱 卫生间 打扫 搬家 办 信用卡 还 听说 银行 才 纸 搬 需要
+Du lịch và khách sạn: 假期 海 骑 马 羊 月亮 一定 刻 起飞 宾馆 特别 别的 一样 牛 相机 欢迎 司机 晚点 久 除了 以外 先 一直 干净 满意
+Sở thích và chụp ảnh: 总是 终于 爬 山 锻炼 照 鞋 大衣 拍照 感兴趣 照相 难看 比较 水平 太阳 树 干 电 收到 封 邮件 难过 音乐 兴趣 会 结束
+Đi tàu cao tốc: 该 打算 高铁 行 路口 小心 迟到 红绿灯 后来 急 如果 以前 耳机 常用 越 分开 检查 刷 检票 电梯 放假 沙发 安静 选择 必须
+So sánh khi mua sắm: 辆 自行车 旧 矮 试 黄色 短裤 大小 合适 裙子 更 决定 西瓜 新鲜 甜 公斤 冰 极 斤 香蕉 一共 毛 结婚 不但 而且 声 开机
+Sức khỏe và nằm viện: 最近 常 体育馆 习惯 胖 健康 以后 羽毛球 耳朵 感冒 发烧 关心 注意 突然 住院 担心 腿 病人 差不多 得 得 开心 出院 种 方法 其他 心里
+Thi đấu thể thao: 校园 卡 球场 为了 运动会 男生 练 参加 网球 比赛 练习 好多 几乎 只是 啤酒 回 主要 受到 影响 得分 体育 世界 运动员 得到 成绩
+Học tập và mượn sách: 数学 认真 笔记 清楚 黑板 把 作业 遍 提高 历史 难 要求 差 复习 外语 当然 遇到 办公室 页 对话 明白 讲 句 句子 年级 后年 一般 努力
+Công việc và cuộc họp: 会议 经理 开会 后天 地点 室 发 或者 声音 看来 办法 解决 只能 别人 请假 同事 休假 怕 邮箱 愿意 城市 离开 机会 生活 为 或
+Thời tiết bốn mùa: 街 开花 公园 船 工作日 地方 刚才 刮 风 新闻 伞 借 雨衣 变 季节 变化 冬天 常常 关注 四季 春天 夏天 凉快 秋天 变成
+Hàng xóm và làm khách: 请客 南方 北方 不同 加 的话 做客 邻居 放心 酒 放 客人 晚会 礼物 画家 盘子 一边 聊天儿 来自 夫妻 直到 地图 点 感到 东方 文化
+Thư viện và hoạt động ở trường: 词典 最好 节 图书馆 被 名人 故事 然后 报纸 忘记 电子书 女生 表演 节目 怎么办 校长 面前 有些 相信 新年 班级 跳 留学生 最后 一块儿 网站
+Thành phố và cảnh vật: 蓝 段 附近 马路 平时 放学 游戏 老人 根据 了解 可是 以上 有名 游客 外地 聊 河 关系 养 西北 经过 草地 遇见
+Động vật và gấu trúc: 脏 可爱 一会儿 脚 照顾 认得 周末 动物园 动物 大熊猫 奇怪 其实 关于 饱 嘴 身边 半天 脸 大人 喜爱
+Cảm xúc và lựa chọn: 向 楼梯 害怕 生气 常见 聪明 认为 到处 同意 可 屋子 有关 关机 前天 留学 国家 比如 查 有用 容易 回答 方向 只有 难题
+Ngày Tết và trưởng thành: 怎样 过节 节日 大概 阿姨 叔叔 收 总 起 见面 矿泉水 刚刚 出发 不久 发生 刚 只要 学期 出生 过去 懂得 坚持 完成 发展`,
 };
 // Từ khóa tiếng Việt để đoán chủ đề, xét ý đầu tiên của nghĩa
 const TOPIC_KEYS = `Gia đình và họ hàng: cha|mẹ|bố|vợ|chồng|con cái|con gái|con trai|con dâu|con rể|cháu|ông nội|bà nội|họ hàng|người thân|gia đình|anh em|chị em|hôn nhân|kết hôn|ly hôn|đám cưới|hôn lễ|cô dâu|chú rể|trẻ em|em bé|trẻ sơ sinh|cặp đôi|bác gái|bác trai|sinh đôi|mang thai|sinh con|nuôi dưỡng
@@ -105,20 +107,30 @@ function autoTopics(ws) {
 function handTopics(lv, ws) {
   const left = [...ws];
   const out = TOPIC_LISTS[lv].split("\n").map(l => { const i = l.indexOf(":"); return [l.slice(0, i), l.slice(i + 1).trim().split(" ").map(h => { const k = left.findIndex(w => w.h === h); return k < 0 ? null : left.splice(k, 1)[0]; }).filter(Boolean)]; });
-  if (left.length) out.push(["Từ khác", left]);
+  if (left.length) out.push(["Từ bổ sung", left]); // có trong đại cương nhưng chưa rõ thuộc bài nào
   return out;
 }
-// Danh sách bài của một cấp: [{ name, words }], mỗi bài tối đa 20 từ
+// Danh sách bài của một cấp: [{ name, words }], mỗi bài tối đa 20 từ, trừ bài theo giáo trình
 function lessonsOf(lv) {
   if (topicCache[lv]) return topicCache[lv];
   const ws = BY_LV[lv]; let groups;
-  if (lv == 2 || lv == 8) { const m = new Map(); ws.forEach(w => m.has(w.topic) ? m.get(w.topic).push(w) : m.set(w.topic, [w])); groups = [...m]; }
+  if (lv == 8) { const m = new Map(); ws.forEach(w => m.has(w.topic) ? m.get(w.topic).push(w) : m.set(w.topic, [w])); groups = [...m]; }
   else groups = TOPIC_LISTS[lv] ? handTopics(lv, ws) : autoTopics(ws);
   const out = groups.flatMap(([name, l]) => {
-    const n = Math.ceil(l.length / 20), size = Math.ceil(l.length / n);
+    const n = TOPIC_LISTS[lv] && name !== "Từ bổ sung" ? 1 : Math.ceil(l.length / 20), size = Math.ceil(l.length / n);
     return Array.from({ length: n }, (_, i) => ({ name: n > 1 ? `${name} ${i + 1}` : name, words: l.slice(i * size, i * size + size) }));
   });
   out.forEach(l => l.words.forEach(w => { w.topic = l.name; }));
   return topicCache[lv] = out;
 }
 const topicOf = w => { lessonsOf(w.lv); return w.topic; };
+
+// Ngữ pháp theo bài của giáo trình 新HSK教程 1–3. Mỗi nhóm cách nhau bằng "/" là một bài, số là thứ tự trong gramOf(cấp)
+const GRAM_BOOK = Object.fromEntries(Object.entries({
+  1: "2/25 7 17/32 21 28 24/33 8 10 11 20/27 38 4/12 35 36 5/39 29/19 3/34 1/26/14 31/23 15/30 37/22 6 13 18 9/16",
+  2: "29 30 11 8/33 40 5 10/22 1 3 4/18 38 20/23 24 35 14/2 17 21/39 16 12 13/27 37/28 15 25/36 32 34/19 7 9/41 42/26/31 6/43",
+  3: "2/49 5 6 16/9 10/40 32 37/28 7 12 13/25 43 53 35/8 31 34 52/4 29 41 14/17 27 36/21 42 22/45 23 39 3/48 26/1 50 30/24 47 44/20/51 19 33 15/18 46 54/56 11 55 38",
+}).map(([lv, s]) => [lv, s.split("/").map(x => x.split(" ").map(Number))]));
+// Số thứ tự các bài ngữ pháp theo đúng thứ tự học
+const gramOrder = lv => GRAM_BOOK[lv]?.flat() || gramOf(lv).map((_, i) => i + 1);
+const gramLesson = (lv, n) => GRAM_BOOK[lv] ? GRAM_BOOK[lv].findIndex(l => l.includes(+n)) + 1 : 0;

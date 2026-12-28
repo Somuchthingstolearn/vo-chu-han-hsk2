@@ -30,10 +30,21 @@ const HIGH = [3, 4, 5, 6, 7, 8].flatMap(lv => {
     return { id, lv, h, p, hv, m, tr, ...ex[h + p], topic: lv === 8 ? slangTopic(i) : `HSK ${LV(lv)}, bài ${(i / 20 | 0) + 1}` };
   });
 });
-const ALL = [...ORDER2, ...H1, ...HIGH], BY_LV = { 1: H1, 2: ORDER2 };
+// Từ thêm trong giáo trình: "cấp-bài" -> các từ. Từ đã có ở cấp khác thì dùng chung để tiến độ không bị tách đôi
+const EXTRA_AT = {}, EXTRA = [];
+{ const have = [...H1, ...ORDER2, ...HIGH.filter(w => w.lv < 8)];
+  for (const row of BOOK_EXTRA.trim().split("\n")) {
+    const [at, h, p, hv, m, s, sp, sm, pic] = row.split("|"), ex = s && { s: s.split(" "), sp: sp.split(" "), sm };
+    let w = p ? EXTRA.find(x => x.h === h) : have.find(x => x.h === h);
+    if (!w && p) EXTRA.push(w = { id: "sach-" + h, lv: +at[0], h, p, hv, m, x: true, topic: "từ thêm trong sách", ...(pic && { pic }) });
+    if (!w) continue;
+    if (ex && !w.s) Object.assign(w, ex);
+    (EXTRA_AT[at] ||= []).push(w);
+  } }
+const ALL = [...ORDER2, ...H1, ...HIGH, ...EXTRA], BY_LV = { 1: H1, 2: ORDER2 };
 HIGH.forEach(w => (BY_LV[w.lv] ||= []).push(w));
 const BY_CHAR = new Map(); // chữ -> các từ có chữ đó, từ cấp thấp lên cao
-[...H1, ...ORDER2, ...HIGH].forEach(w => new Set(w.h).forEach(c => BY_CHAR.has(c) ? BY_CHAR.get(c).push(w) : BY_CHAR.set(c, [w])));
+[...H1, ...ORDER2, ...HIGH, ...EXTRA].forEach(w => new Set(w.h).forEach(c => BY_CHAR.has(c) ? BY_CHAR.get(c).push(w) : BY_CHAR.set(c, [w])));
 const BY_ID = Object.fromEntries(ALL.map(w => [w.id, w]));
 
 const gramKey = g => g[0] + "-" + g[2];
@@ -41,7 +52,7 @@ const gramKey = g => g[0] + "-" + g[2];
 /* ---------- Lưu tiến độ ---------- */
 const KEY = "vo-chu-han-v1", GAPS = [0, 1, 2, 4, 8, 16, 35, 70]; // số ngày chờ ôn theo bậc nhớ
 const DEFAULTS = { perDay: 6, deck: "28", font: "kai", rate: 0.8, auto: true };
-const fresh = () => ({ words: {}, log: {}, gram: {}, game: {}, hist: [], last: "", set: { ...DEFAULTS } });
+const fresh = () => ({ words: {}, log: {}, gram: {}, game: {}, hist: [], last: "", book: 1, set: { ...DEFAULTS } });
 // Tên các phần học trong nhật ký
 const ACTS = { bai: "Bài hằng ngày", moi: "Học từ mới", ca: "Ôn cả bài", flash: "Flashcard", match: "Ghép hình, ghép cặp", mean: "Nhìn chữ, chọn nghĩa", hanzi: "Chọn chữ Hán", pin: "Nhìn chữ, chọn pinyin", audio: "Nghe, chọn chữ", cloze: "Điền từ vào câu", type: "Gõ pinyin", wrong: "Ôn từ hay sai", gram: "Nhận nghĩa ngữ pháp", fix: "Sửa lỗi ngữ pháp", order: "Sắp xếp câu", write: "Tự viết câu", stroke: "Tập viết theo nét", conf: "Phân biệt chữ dễ nhầm", game: "Game gõ chữ", doc: "Bài đọc", chat: "Đoạn chat", hieu: "Đã hiểu ngữ pháp" };
 const HIST_MAX = 400, isPlace = h => typeof h === "string" && /^(|chat\/\d{1,3}|lib\/[1-8]\/(tu|np)(\/\d{1,4})?)$/.test(h);
@@ -59,6 +70,10 @@ function sanitize(d) {
   for (const x of Array.isArray(d?.hist) ? d.hist.slice(-HIST_MAX) : [])
     if (x && Object.hasOwn(ACTS, x.k) && isPlace(x.h) && x.t > 0) out.hist.push({ t: num(x.t, 0, 8e15), k: x.k, h: x.h, a: num(x.a, 0, 1e5), ok: num(x.ok, 0, 1e5), n: num(x.n, 0, 1e5) });
   if (isPlace(d?.last)) out.last = d.last;
+  if (d && !d.book) { // trước 12/2026, bài từ vựng HSK 1–3 đánh số khác: giữ nhật ký nhưng bỏ số bài cũ
+    const fix = h => h.replace(/^(lib\/[1-3]\/tu)\/\d+$/, "$1");
+    out.hist.forEach(x => { x.h = fix(x.h); }); if (fix(out.last) !== out.last) out.last = "";
+  }
   const s = d?.set || {};
   if ([3, 6, 10, 15].includes(s.perDay)) out.set.perDay = s.perDay;
   if (["1", "2", "12", "28", "8", "3", "4", "5", "6", "7"].includes(s.deck)) out.set.deck = s.deck;
@@ -179,10 +194,29 @@ function gramMark(g, s) {
 }
 const gramPy = (r, g) => GRAM_PY_AT[g[2]]?.[r] || GRAM_PY[r] || findWord(r)?.p || "";
 // Cấu trúc: mỗi chữ Hán là một ô tô màu có pinyin ở trên. Lời giải thích: pinyin đứng ngay cạnh chữ
-const gramPat = g => { let last = 0, out = ""; const p = g[2].replace(/ ?\((děi|liǎo)\)/, ""), txt = t => t.trim() ? `<span class="pn">${esc(t.trim())}</span>` : "";
+// Thêm dấu + giữa chữ cố định và chỗ trống trong tên cấu trúc: "是 … 的" thành "是 + … + 的". Dấu … cuối một danh sách từ thì giữ nguyên
+const plusPat = p => { const tail = /^[^…]*、[^…]*…$/.test(p) ? "…" : ""; if (tail) p = p.slice(0, -1);
+  return p.replace(/(…|(?<!\p{L})[ABXY](?= ))\s*(?=\p{Script=Han})/gu, "$1 + ").replace(/(\p{Script=Han})(?:\s*(?=…)|\s+(?=[ABXY](?!\p{L})))/gu, "$1 + ")
+    .replace(/(…|(?<!\p{L})[ABXY]) (?=\((?!\+))/gu, "$1 + ").replace(/\) ?(?=…|[ABXY](?!\p{L}))/gu, ") + ").replace(/(\([^()]*\p{Script=Han}\)) (?=\p{Script=Han})/gu, "$1 + ") + tail; };
+const gramPat = g => { let last = 0, out = ""; const p = plusPat(g[2].replace(/ ?\((děi|liǎo)\)/, "")), txt = t => t.trim() ? `<span class="pn">${esc(t.trim())}</span>` : "";
   for (const m of p.matchAll(HAN_RUN)) { out += txt(p.slice(last, m.index)) + `<span class="pt"><i>${gramPy(m[0], g)}</i><span lang="zh-CN">${m[0]}</span></span>`; last = m.index + m[0].length; }
   return `<span class="gp">${out}${txt(p.slice(last))}</span>`; };
 const gramTip = (g, t = g[4]) => esc(t).replace(HAN_RUN, r => `<span class="ih"><span lang="zh-CN">${r}</span> <i>${gramPy(r, g)}</i></span>`);
+// Lời giải thích soạn thành từng ý cách nhau " // ". "chữ = nghĩa" thành một dòng có ô chữ; "…: câu (nghĩa)" thành ví dụ bấm nghe được
+const EX_ONE = "[\\p{Script=Han}，、。？?！…]+ \\([^()]+\\)", EX_RE = new RegExp(`(?:^|: )(${EX_ONE}(?:(?:,|;| và) ${EX_ONE})*)(?=[.,]? |[.,]?$)`, "gu");
+const exTile = (h, vi, g, keys) => { const mark = keys.length ? h.replace(new RegExp(keys.join("|"), "gu"), k => `<mark>${k}</mark>`) : h;
+  return `<button class="gx" data-say="${onlyHan(h)}"><span class="hz" lang="zh-CN">${mark}</span><i>${h.match(HAN_RUN).map(r => gramPy(r, g)).join(", ")}</i><span>${esc(vi)}</span></button>`; };
+function gramUse(g, text = g[4]) {
+  const runs = s => [...new Set(s.match(HAN_RUN) || [])].sort((a, b) => b.length - a.length);
+  const bit = (t, keys) => { const exs = [];
+    const rest = t.replace(EX_RE, (m, l) => { for (const e of l.matchAll(new RegExp(EX_ONE, "gu"))) { const at = e[0].indexOf(" ("); exs.push(exTile(e[0].slice(0, at), e[0].slice(at + 2, -1), g, keys)); } return ""; }).replace(/^[.,]? */, "").replace(/([.?!])\.$/, "$1").trim();
+    return `${/[\p{L}]/u.test(rest) ? `<p>${gramTip(g, /[.?!:"]$/.test(rest) ? rest : rest + ".")}</p>` : ""}${exs.length ? `<div class="gxs">${exs.join("")}</div>` : ""}`; };
+  const all = runs(g[2]), [head, ...more] = text.split(" // ");
+  const rows = more.map(t => { const i = t.indexOf(" = "); if (i < 0) return `<li>${bit(t, all)}</li>`;
+    const term = t.slice(0, i), def = t.slice(i + 3);
+    return `<li class="gterm"><span class="gtk">${esc(term).replace(HAN_RUN, r => `<span class="pt"><i>${gramPy(r, g)}</i><span lang="zh-CN">${r}</span></span>`)}</span><div>${bit(def, runs(term))}</div></li>`; });
+  return `<div class="guse"><div class="ghead">${bit(head, all)}</div>${rows.length ? `<ul>${rows.join("")}</ul>` : ""}</div>`;
+}
 // Ưu tiên từ trùng hẳn; không có mới tô từ dài hơn chứa nó
 const isKey = (t, h, all) => { const x = onlyHan(t); return !!h && (x === h || (!all.some(y => onlyHan(y) === h) && x.includes(h))); };
 // Bản gọn cho thẻ nhỏ, không có nút bên trong
@@ -277,7 +311,7 @@ dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 /* ---------- Thẻ úp: bấm mới thấy từ và hình ---------- */
 const flipCard = (w, i) => `<li><button class="flip" data-flip="${w.id}" aria-expanded="false"><span class="fno">${i + 1}</span><span class="fq"></span></button></li>`;
 const flipFront = (w, side) => side === "h" ? `<span class="hz fhz" lang="zh-CN">${w.h}</span>` : `<span>${esc(w.m)}</span>`;
-const flipBack = w => `${picHtml(picOf(w), "sm")}${cells(w.h)}<span class="py">${esc(w.p)}</span><span>${esc(w.m)}</span>${miniSent(w)}`;
+const flipBack = w => { const s = miniSent(w); return `<span class="fz">${picHtml(picOf(w), "sm")}${cells(w.h)}<span class="py">${esc(w.p)}</span></span><b class="fm">${esc(w.m)}</b>${s ? `<span class="fex">${s}</span>` : ""}`; };
 function flipGrid(ws, side = "h") {
   return `<ul class="flips" data-side="${side}">${ws.map((w, i) => flipCard(w, i).replace('<span class="fq"></span>', `<span class="fq">${flipFront(w, side)}</span>`)).join("")}</ul>`;
 }
@@ -421,29 +455,35 @@ function toneMark(text) {
 const pinKey = s => s.normalize("NFC").toLowerCase().replace(/[\s'’·-]/g, "");
 // 一 và 不 đổi thanh khi nói, nên nhận cả cách ghi trong từ điển lẫn cách đọc thật
 const pinOk = (v, w) => { const f = s => /^[一不]/.test(w.h) ? pinKey(s).replace(/^[yb][īíǐìiūúǔùu]/, x => noTone(x)) : pinKey(s); return f(v) === f(w.p); };
+// Gõ như bàn phím máy Mac: gõ pinyin có dấu rồi chọn đúng chữ. Từ đã quen thì giấu chữ đi để tự nhớ
 function askType(box, w, done) {
   setFont();
-  box.innerHTML = `<p class="muted" style="text-align:center">Gõ pinyin, thêm số thanh điệu sau mỗi âm. Ví dụ: xue2xi2</p><div class="q">${cells(w.h)}<p class="muted">${esc(w.m)}</p></div>
-    <form class="stack"><div class="tools"><input type="text" id="py" class="pyin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Pinyin"><button class="btn main">Kiểm tra</button></div>
-    <div class="row tones" aria-label="Thanh điệu">${["ā", "á", "ǎ", "à"].map((t, i) => `<button type="button" class="btn" data-t="${i + 1}" aria-label="Thanh ${i + 1}"><kbd>${i + 1}</kbd> ${t}</button>`).join("")}</div>
-    <p class="muted" id="hint" aria-live="polite">Thanh nhẹ thì không cần gõ số. Chữ ü gõ là v.</p></form><div class="ans" aria-live="polite"></div>`;
-  const inp = $("#py", box);
-  const mark = () => { const tail = inp.value.length - inp.selectionEnd, v = toneMark(inp.value); if (v !== inp.value) { inp.value = v; inp.setSelectionRange(v.length - tail, v.length - tail); } };
-  inp.addEventListener("input", e => { if (!e.isComposing) mark(); });
-  inp.addEventListener("compositionend", mark);
-  on("[data-t]", b => { if (inp.disabled) return; const at = inp.selectionEnd; inp.value = toneMark(inp.value.slice(0, at) + b.dataset.t) + inp.value.slice(at); inp.focus(); }, box);
+  const hide = rec(w)?.s >= 2; let miss = false, help = false;
+  box.innerHTML = `<p class="muted" style="text-align:center">${hide ? "Nhớ lại từ này, gõ pinyin, rồi chọn chữ" : "Gõ pinyin, rồi chọn chữ"}</p><div class="q"><span id="show">${hide ? "" : cells(w.h)}</span><p class="mean">${esc(w.m)}</p><p class="py" id="hp" hidden>${esc(w.p)}</p></div>
+    <form class="stack"><input type="text" id="py" class="pyin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ví dụ: xue2xi2" aria-label="Gõ pinyin"><div id="ime"></div>
+    <p id="hint" class="ihint" aria-live="polite"></p></form><div class="ans" aria-live="polite"><div class="row"><button class="btn" data-say="${w.h}">Nghe</button><button class="btn" id="th">Hiện pinyin</button><button class="btn" id="tx">Xem đáp án</button></div></div>`;
+  const inp = $("#py", box), hint = t => { $("#hint", box).textContent = t; };
+  const end = ok => { inp.disabled = true; $("#ime", box).remove(); hint(""); $("#show", box).innerHTML = ""; finish(box, answerBox(w, ok).replace("Đúng rồi", miss ? "Đúng chữ, nhớ xem lại nhé" : "Đúng rồi"), ok && !miss && !help, done); autoSpeak(w.h); };
+  $("form", box).addEventListener("submit", e => e.preventDefault());
+  const want = pySplit(imeKey(w.p), [...w.h].length) || [];
+  const wrongAt = tail => { const c = pyChunks(tail); return letters(tail) === letters(w.p) && c.length === want.length ? c.findIndex((x, i) => toned(x) && x !== want[i] && !/[一不]/.test([...w.h][i])) : -1; };
+  const ime = attachIme(inp, $("#ime", box), { words: [w],
+    onChange: (head, tail) => { // chỉ ra âm sai dấu và chọn sẵn âm đó, bấm số khác là sửa
+      if (!tail) return;
+      const c = pyChunks(tail), bad = head ? -1 : wrongAt(tail), ready = bad >= 0 && (bad === c.length - 1 || toned(c.at(-1)) || !toned(want.at(-1)));
+      if (ready) ime.mark(bad);
+      hint(ready ? `Âm "${c[bad]}" chưa đúng dấu. Bấm 1, 2, 3 hoặc 4 để đổi.` : "");
+    },
+    onPick: (c, typed, head) => {
+      const now = head + c.h;
+      if (w.h.startsWith(now) && (!imeFits(typed, c) || !head && wrongAt(typed) >= 0)) miss = true; // đúng chữ nhưng sai dấu
+      if (now === w.h && (head || pinKey(noTone(c.k)) === pinKey(noTone(w.p)))) { inp.value = w.h; end(true); return false; }
+      if (w.h.startsWith(now) && now !== w.h) return hint("");
+      miss = true; hint(`${c.h}${c.m ? ` nghĩa là "${c.m}"` : ""}, không phải từ này. Chọn chữ khác nhé.`); return false;
+    } });
+  on("#th", b => { help = true; $("#hp", box).hidden = false; b.disabled = true; inp.focus(); }, box);
+  on("#tx", () => end(false), box);
   inp.focus({ preventScroll: true });
-  $("form", box).addEventListener("submit", e => {
-    e.preventDefault(); mark();
-    const v = inp.value.trim();
-    if (!v || inp.disabled) return;
-    const ok = pinOk(v, w), near = !ok && plain(v) === plain(w.p);
-    if (near && noTone(v) === v && !box.dataset.warned) { box.dataset.warned = 1; $("#hint", box).textContent = "Đúng chữ rồi, giờ thêm số thanh điệu nhé."; return; }
-    delete box.dataset.warned;
-    box.querySelectorAll("form button, #py").forEach(x => { x.disabled = true; });
-    finish(box, answerBox(w, ok).replace("Chưa đúng, xem lại nhé", near ? "Đúng chữ, sai thanh điệu" : "Chưa đúng, xem lại nhé"), ok, done);
-    autoSpeak(w.h);
-  });
 }
 // Tự nhớ lại: nhìn chữ, đọc to, rồi tự chấm
 function askRecall(box, w, done) {
@@ -500,11 +540,11 @@ function runSession(items, end) {
   step();
 }
 function startLesson(rv, nw) {
-  const byStage = ["mean", "mean", "pin", "audio", "cloze", "recall", "type", "recall"];
+  const byStage = ["mean", "mean", "pin", "audio", "cloze", "type", "recall", "type"];
   const items = shuffle(rv).map(w => { let type = byStage[rec(w).s]; if (type === "cloze" && !w.s) type = "hanzi"; return { type, w, graded: true }; });
   for (let i = 0; i < nw.length; i += 3) {
     const g = nw.slice(i, i + 3);
-    items.push(...g.map(w => ({ type: "intro", w })), ...shuffle(g).map(w => ({ type: "mean", w })), ...shuffle(g).map(w => ({ type: "hanzi", w })), ...shuffle(g).map(w => ({ type: w.s ? "cloze" : "pin", w, last: true })));
+    items.push(...g.map(w => ({ type: "intro", w })), ...shuffle(g).map(w => ({ type: "mean", w })), ...shuffle(g).map(w => ({ type: onlyHan(w.h) === w.h ? "type" : "hanzi", w })), ...shuffle(g).map(w => ({ type: w.s ? "cloze" : "pin", w, last: true })));
   }
   act(/^#lib|^#chat/.test(location.hash) ? "moi" : "bai");
   runSession(items, r => summary(r, nw));
@@ -534,7 +574,7 @@ const GAMES = [
   ["Nghe và phát âm", [
     ["听", "Nghe, chọn chữ", "Nối âm thanh với mặt chữ, 12 câu.", () => quiz("audio"), "audio"],
     ["读", "Nhìn chữ, chọn pinyin", "Đọc đúng âm và thanh điệu, 12 câu.", () => quiz("pin"), "pin"],
-    ["拼", "Gõ pinyin có thanh điệu", "Gõ xue2xi2 thành xuéxí, 10 câu.", () => { act("type"); runSession(pool(10).map(w => ({ type: "type", w })), summary); }, "type"],
+    ["拼", "Gõ như bàn phím Mac", "Gõ xue2xi2 rồi chọn 学习, 10 câu.", () => { act("type"); runSession(pool(10).map(w => ({ type: "type", w })), summary); }, "type"],
   ]],
   ["Câu và ngữ pháp", [
     ["法", "Nhận nghĩa ngữ pháp", "Nhìn cấu trúc, chọn nghĩa, 10 câu.", () => startGrammar(GRAMMAR.filter(g => (S.set.deck === "8" ? "2" : S.set.deck).includes(g[0]))), "gram"],
@@ -605,6 +645,7 @@ const gramHint = (g, s) => `<div class="ghint">${gramPat(g)}${gramKeyNote(gramMa
 // Lưu ý: hiện thẳng trong bài, dưới khung cấu trúc; khi luyện tập thì hiện sau khi trả lời
 // Sửa lỗi: chọn câu đúng trong hai câu lấy từ mục Dễ sai; chọn sai thì câu đó quay lại cuối bài
 const gramErr = g => (GRAM_FRAME[gramKey(g)]?.e || "").split(" > ");
+const gramVi = t => GRAM_VI[onlyHan(t)] || "";
 const hasErr = g => gramErr(g).length > 1;
 const errPy = (t, g) => t.split(" ").map(r => gramPy(r, g)).filter(Boolean).join(" ");
 let fixPy = true;
@@ -614,7 +655,7 @@ function startFix(gs) {
   act("fix");
   runRounds(list, (box, g, done) => {
     const e = gramErr(g), opts = shuffle([e[0], e[1]]); let used = false; setFont();
-    box.innerHTML = `<div class="q"><p class="mean">Câu nào đúng?</p><p class="muted">${again.has(g) ? "Câu này vừa sai, thử lại nhé. " : ""}Bài: ${esc(g[3])}</p></div>
+    box.innerHTML = `<div class="q"><p class="mean">Câu nào đúng?</p><p class="fixvi">${esc(gramVi(e[1]))}</p><p class="muted">${again.has(g) ? "Câu này vừa sai, thử lại nhé. " : ""}Bài: ${esc(g[3])}</p></div>
       <div class="opts fix ${fixPy ? "" : "nopy"}">${opts.map((t, i) => `<button class="opt" data-i="${i}"><kbd>${i + 1}</kbd><span><span class="hz" lang="zh-CN">${t.replace(/ /g, "")}</span><i>${esc(errPy(t, g))}</i></span><span class="mark"></span></button>`).join("")}</div>
       <button class="link" id="fpy">${fixPy ? "Ẩn pinyin" : "Hiện pinyin"}</button><div class="ans" aria-live="polite"></div>`;
     on("#fpy", b => { fixPy = !fixPy; $(".fix", box).classList.toggle("nopy", !fixPy); b.textContent = fixPy ? "Ẩn pinyin" : "Hiện pinyin"; }, box);
@@ -624,7 +665,7 @@ function startFix(gs) {
       if (!ok) { again.add(g); list.push(g); }
       $(".fix", box).classList.remove("nopy"); $("#fpy", box).hidden = true;
       box.querySelectorAll(".opt").forEach((b, j) => { b.disabled = true; if (opts[j] === e[1]) { b.classList.add("good"); $(".mark", b).textContent = "✓"; } else if (j === i) { b.classList.add("bad"); $(".mark", b).textContent = "✗"; } });
-      finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? "Đúng rồi" : "Chưa đúng, câu này sẽ quay lại"}</p><section class="lnote"><h2>Vì sao</h2><p>${gramTip(g, e[2] || g[4])}</p></section>${gramFrame(g)}`, ok, done);
+      finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? "Đúng rồi" : "Chưa đúng, câu này sẽ quay lại"}</p><section class="lnote"><h2>Vì sao</h2>${e[2] ? `<p>${gramTip(g, e[2])}</p>` : gramUse(g)}</section>${gramFrame(g)}`, ok, done);
       autoSpeak(e[1].replace(/ /g, ""));
     };
     on(".opt", b => pick(+b.dataset.i), box);
@@ -637,11 +678,13 @@ function startFix(gs) {
   });
 }
 const gramNote = g => {
-  const err = GRAM_FRAME[gramKey(g)]?.e.split(" > "), line = (t, ok) => { const ws = t.split(" "); return `<p class="gerr ${ok ? "ok" : ""}"><b aria-label="${ok ? "Đúng" : "Sai"}">${ok ? "✓" : "✗"}</b><span><span class="hz" lang="zh-CN">${ws.join("")}</span><i>${ws.map(r => gramPy(r, g)).filter(Boolean).join(" ")}</i></span></p>`; };
+  const err = GRAM_FRAME[gramKey(g)]?.e.split(" > "), line = (t, ok) => { const ws = t.split(" ");
+    if (ok) return `<div class="gerr ok"><b aria-label="Đúng">✓</b><div><span class="gws" lang="zh-CN">${ws.map(r => { const p = gramPy(r, g); return onlyHan(r) ? `<span class="gw"><i>${p}</i><span class="hz">${r}</span><small lang="vi">${esc(glossOf(r, p))}</small></span>` : `<span class="hz">${r}</span>`; }).join("")}</span><p class="gvi">${esc(gramVi(t))}</p></div></div>`;
+    return `<p class="gerr ${ok ? "ok" : ""}"><b aria-label="${ok ? "Đúng" : "Sai"}">${ok ? "✓" : "✗"}</b><span><span class="hz" lang="zh-CN">${ws.join("")}</span><i>${ws.map(r => gramPy(r, g)).filter(Boolean).join(" ")}</i></span></p>`; };
   const voc = gramWords(g);
-  return `<section class="lnote" aria-label="Lưu ý"><h2>Lưu ý</h2><div class="lcols"><section><h3>Cần nhớ</h3><p>${gramTip(g)}</p></section>
-    ${err?.length > 1 ? `<section><h3>Dễ sai</h3>${line(err[0])}${line(err[1], true)}${err[2] ? `<p class="gwhy">${gramTip(g, err[2])}</p>` : ""}</section>` : ""}</div>
-    ${voc.length ? `<section><h3>Từ hay đi kèm</h3><div class="gvoc">${voc.map(w => `<button data-word="${w.id}"><span class="hz" lang="zh-CN">${w.h}</span><i>${esc(w.p)}</i><span>${esc(parts(w.m)[0] || w.m)}</span></button>`).join("")}</div></section>` : ""}</section>`;
+  return `<section class="lnote" aria-label="Lưu ý"><h2>Cách dùng</h2>${gramUse(g)}</section>
+    ${err?.length > 1 ? `<section class="gwrong"><h2>Dễ sai</h2>${line(err[0])}${line(err[1], true)}${err[2] ? `<p class="gwhy">${gramTip(g, err[2])}</p>` : ""}</section>` : ""}
+    ${voc.length ? `<section class="gwith"><h2>Từ hay đi kèm</h2><div class="gvoc">${voc.map(w => `<button data-word="${w.id}"><span class="hz" lang="zh-CN">${w.h}</span><i>${esc(w.p)}</i><span>${esc(parts(w.m)[0] || w.m)}</span></button>`).join("")}</div></section>` : ""}`;
 };
 // Từ đi kèm: danh sách soạn sẵn, không có thì lấy từ trong cấu trúc và câu ví dụ
 const findWord = h => (BY_CHAR.get(h[0]) || []).find(x => x.h === h);
@@ -662,37 +705,45 @@ function frameTok(t, g) {
   return `<span class="fs${/^[BY]$/.test(t) ? " two" : ""}${/^[ABXY]$/.test(t) ? " let" : ""}${o}">${esc(SLOT[t] || (t.length > 1 ? t[0].toLowerCase() + t.slice(1).replace(/_/g, " ") : t))}</span>`;
 }
 const SLOT_WORD = /^(động từ|tính từ|danh từ|vật|nơi|người|ai|số|lượng|cảm xúc|thời gian|kết quả|hướng|cả câu|tân ngữ|bổ ngữ|khoảng|chủ ngữ|định ngữ|số lượng)/i;
+// Ghép các ô của khung, chen dấu + ở giữa; bỏ qua cạnh dấu câu, dấu / và chữ lặp như AABB
+const PLUS = `<span class="fp plus">+</span>`;
+const joinToks = ts => { const sep = t => t.startsWith('<span class="fp'), let1 = t => t.match(/class="fs[^"]* let[^"]*">(.)</)?.[1], ls = ts.map(let1).filter(Boolean), twin = new Set(ls).size < ls.length;
+  return ts.map((t, i) => { const a = ts[i - 1]; const slot = x => x.startsWith('<span class="fs'), par = c => `<span class="fp">${c}</span>`;
+    const need = a && (sep(a) || sep(t) ? (a === par(")") && slot(t)) || (slot(a) && t === par("(") && ts[i + 1] !== PLUS) : !(twin && let1(a) && let1(t)));
+    return (need ? PLUS : "") + t; }).join(""); };
 function autoFrame(g) { // cấp cao: đọc thẳng từ tên cấu trúc
   return g[2].replace(/ ?\((děi|liǎo)\)/, "").split(/ ?; ?/).map(p => {
     let label = ""; const m = p.match(/^([^:\p{Script=Han}…]+): /u); if (m) { label = m[1]; p = p.slice(m[0].length); }
-    const toks = []; let last = 0, text = t => t.split(/([+\/()，、？?！,；]|\b[ABXY]\b)/).map(x => x.trim()).filter(Boolean).forEach(x => { if (x === "+") return; toks.push(/^[()]$/.test(x) ? `<span class="fp">${x}</span>` : PLAIN.test(x) || /^[ABXY]$/.test(x) || SLOT_WORD.test(x) ? frameTok(x, g) : `<span class="fp">${esc(x)}</span>`); });
+    const toks = []; let last = 0, text = t => t.split(/([+\/()，、？?！,；]|\b[ABXY]\b)/).map(x => x.trim()).filter(Boolean).forEach(x => { if (x === "+") { if (toks.length && toks.at(-1) !== PLUS) toks.push(PLUS); return; } toks.push(/^[()]$/.test(x) ? `<span class="fp">${x}</span>` : PLAIN.test(x) || /^[ABXY]$/.test(x) || SLOT_WORD.test(x) ? frameTok(x, g) : `<span class="fp">${esc(x)}</span>`); });
     for (const k of p.matchAll(/\p{Script=Han}+|…+/gu)) { text(p.slice(last, k.index)); toks.push(k[0][0] === "…" ? `<span class="fs">…</span>` : frameTok(k[0], g)); last = k.index + k[0].length; }
     text(p.slice(last));
-    return { label, html: toks.join("") };
+    if (/^[^…]*、[^…]*…$/.test(p)) { const end = toks.pop(); return { label, html: joinToks(toks) + end }; }
+    return { label, html: joinToks(toks) };
   });
 }
 function gramFrame(g) {
   const f = GRAM_FRAME[gramKey(g)];
   const rows = f?.f ? f.f.split(" ; ").map(r => {
     const m = r.match(/^([^:=]+): /), body = m ? r.slice(m[0].length) : r, [form, eg] = body.split(" =");
-    return { label: m?.[1], html: form.split(" ").map(t => frameTok(t, g)).join(""), eg };
+    return { label: m?.[1], html: joinToks(form.split(" ").map(t => frameTok(t, g))), eg };
   }) : autoFrame(g);
-  return `<section class="gframe" aria-label="Cấu trúc">${rows.map(r => `<div class="frow">${r.label ? `<span class="flab">${esc(r.label)}</span>` : ""}<span class="fform">${r.html}</span>${r.eg ? `<button class="feg" data-say="${esc(onlyHan(r.eg))}">${ICON.say}<span class="hz" lang="zh-CN">${esc(r.eg.split(" ")[0])}</span><i>${esc(r.eg.split(" ").slice(1).join(" "))}</i></button>` : ""}</div>`).join("")}</section>`;
+  return `<section class="gframe" aria-label="Cấu trúc"><h2 class="gft">Cấu trúc</h2>${rows.map(r => `<div class="frow">${r.label ? `<span class="flab">${esc(r.label)}</span>` : ""}<span class="fform">${r.html}</span>${r.eg ? `<button class="feg" data-say="${esc(onlyHan(r.eg))}">${ICON.say}<span class="hz" lang="zh-CN">${esc(r.eg.split(" ")[0])}</span><i>${esc(r.eg.split(" ").slice(1).join(" "))}</i><small>${esc(gramVi(r.eg.split(" ")[0]))}</small></button>` : ""}</div>`).join("")}</section>`;
 }
 // Tự gõ lại cả câu bằng chữ Hán hoặc pinyin; từ nào gõ đúng thì hiện ra, phần cấu trúc giữ màu
 function startWrite(list) {
   act("write");
   runRounds(list, (box, w, done) => {
     const mk = w.g && gramMark(w.g, w.s); let help = 0, over = false; setFont();
-    box.innerHTML = `<p class="muted" style="text-align:center">Viết câu này bằng chữ Hán, hoặc gõ pinyin</p><div class="q"><p class="mean">${esc(w.sm)}</p>${w.g ? gramHint(w.g, w.s) : ""}</div>
-      <div class="wline" id="wl" lang="zh-CN"></div><input class="pyin" id="wi" aria-label="Viết cả câu" placeholder="ví dụ: ${esc(letters(w.sp[0]))}…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    box.innerHTML = `<p class="muted" style="text-align:center">Gõ pinyin rồi chọn chữ để viết câu này</p><div class="q"><p class="mean">${esc(w.sm)}</p>${w.g ? gramHint(w.g, w.s) : ""}</div>
+      <div class="wline" id="wl" lang="zh-CN"></div><input class="pyin" id="wi" aria-label="Viết cả câu" placeholder="ví dụ: ${esc(letters(w.sp[0]))}…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div id="ime"></div>
       <div class="ans" aria-live="polite" style="margin-top:1rem"><div class="row"><button class="btn" id="wh">Gợi ý một từ</button><button class="btn" id="wx">Xem đáp án</button></div></div>`;
     const inp = $("#wi", box);
-    const end = ok => { over = true; inp.disabled = true; draw(w.s.length); finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? help ? "Viết xong rồi, có dùng gợi ý" : "Viết đúng rồi" : "Xem lại câu mẫu nhé"}</p>${sentBox(w)}${w.g ? gramNote(w.g) : ""}`, ok && !help, done); autoSpeak(w.s.join("")); };
+    const end = ok => { over = true; inp.disabled = true; $("#ime", box).remove(); draw(w.s.length); finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? help ? "Viết xong rồi, có dùng gợi ý" : "Viết đúng rồi" : "Xem lại câu mẫu nhé"}</p>${sentBox(w)}${w.g ? gramNote(w.g) : ""}`, ok && !help, done); autoSpeak(w.s.join("")); };
     const draw = n => { $("#wl", box).innerHTML = w.s.map((t, i) => { const h = onlyHan(t); return h ? `<span class="wt ${mk ? mk[i].cls : ""} ${i < n ? "" : "off"}"><i>${i < n || i < help ? esc(w.sp[i]) : ""}</i><span class="hz">${i < n ? mk ? mk[i].html : esc(t) : "＿".repeat(h.length)}</span></span>` : `<span class="hz">${esc(t)}</span>`; }).join(""); };
-    const check = () => { if (over) return; const r = eatSentence(inp.value, w); draw(r.n); if (r.done) end(true); };
-    inp.addEventListener("input", e => { if (!e.isComposing) check(); }); inp.addEventListener("compositionend", check);
-    on("#wh", () => { help = Math.min(w.s.length, Math.max(help, eatSentence(inp.value, w).n) + 1); check(); inp.focus(); }, box);
+    const written = () => inp.value.match(/^[^\p{Script=Latin}]*/u)[0]; // phần đã chọn thành chữ
+    const check = () => { if (over) return; const r = eatSentence(written(), w), all = eatSentence(inp.value, w); draw(r.n); if (r.done || all.done && w.s.slice(r.n).every(t => !onlyHan(t))) end(true); };
+    attachIme(inp, $("#ime", box), { onChange: check, words: w.s.map((t, i) => ({ h: onlyHan(t), p: letters(w.sp[i]) && w.sp[i], m: "" })).filter(x => x.h && x.p) });
+    on("#wh", () => { help = Math.min(w.s.length, Math.max(help, eatSentence(written(), w).n) + 1); check(); inp.focus(); }, box);
     on("#wx", () => end(false), box);
     draw(0); inp.focus({ preventScroll: true });
   });

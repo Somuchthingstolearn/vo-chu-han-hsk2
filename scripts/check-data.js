@@ -1,8 +1,8 @@
 // Kiểm tra dữ liệu: node scripts/check-data.js
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const src = ["extra", "data-hsk2", "data-hsk1", "data-hsk3", "data-hsk4", "data-hsk5", "data-hsk6", "data-hsk7", "examples-hsk1", "examples-hsk3", "data-slang", "pictures", "scenes", "grammar", "grammar-marks", "grammar-frames"].map(f => fs.readFileSync(path.join(__dirname, "../js", f + ".js"), "utf8")).join("\n");
-const { HSK2_RAW, HSK1_RAW, TOPICS, CONFUSE, READINGS, SYNONYMS, HSK_RAW, HSK_EX, GRAMMAR, SLANG_TOPICS, CHATS, PICS, VIDEOS, SCENES, HSK1_EX, GRAM_PY, GRAM_MARK, GRAM_FRAME } =
-  vm.runInNewContext(src + "\n;({HSK2_RAW,HSK1_RAW,TOPICS,CONFUSE,READINGS,SYNONYMS,HSK_RAW,HSK_EX,GRAMMAR,SLANG_TOPICS,CHATS,PICS,VIDEOS,SCENES,HSK1_EX,GRAM_PY,GRAM_MARK,GRAM_FRAME})");
+const src = ["extra", "data-hsk2", "data-hsk1", "data-hsk3", "data-hsk4", "data-hsk5", "data-hsk6", "data-hsk7", "examples-hsk1", "examples-hsk3", "data-slang", "pictures", "scenes", "grammar", "grammar-marks", "grammar-frames", "book-extra", "grammar-vi"].map(f => fs.readFileSync(path.join(__dirname, "../js", f + ".js"), "utf8")).join("\n");
+const { HSK2_RAW, HSK1_RAW, TOPICS, CONFUSE, READINGS, SYNONYMS, HSK_RAW, HSK_EX, GRAMMAR, SLANG_TOPICS, CHATS, PICS, VIDEOS, SCENES, HSK1_EX, GRAM_PY, GRAM_MARK, GRAM_FRAME, BOOK_EXTRA, GRAM_VI } =
+  vm.runInNewContext(src + "\n;({HSK2_RAW,HSK1_RAW,TOPICS,CONFUSE,READINGS,SYNONYMS,HSK_RAW,HSK_EX,GRAMMAR,SLANG_TOPICS,CHATS,PICS,VIDEOS,SCENES,HSK1_EX,GRAM_PY,GRAM_MARK,GRAM_FRAME,BOOK_EXTRA,GRAM_VI})");
 let bad = 0;
 const err = m => { bad++; console.log("LỖI:", m); };
 const clean = s => s.replace(/[^\p{Script=Han}]/gu, "");
@@ -63,6 +63,17 @@ HSK_EX[8].trim().split("\n").forEach((l, i) => {
 if (SLANG_TOPICS.reduce((a, t) => a + t[1], 0) !== sl.length) err("số từ theo chủ đề giới trẻ không khớp");
 CHATS.forEach(c => { if (c.ask.length !== 4) err("câu hỏi đoạn chat " + c.t); c.lines.forEach(l => pairOk(l[1], l[2], "đoạn chat " + c.t)); });
 const every = new Set([...all, ...Object.values(HSK_RAW).flatMap(r => r.trim().split("\n").map(l => l.split("|")[0]))]);
+Object.entries(GRAM_FRAME).forEach(([k, f]) => { // câu đúng và ví dụ trong khung phải có nghĩa
+  const need = [(f.e || "").split(" > ")[1], ...(f.f || "").split(" ; ").map(r => r.split(" =")[1]?.split(" ")[0])];
+  need.filter(Boolean).forEach(t => GRAM_VI[clean(t)] || err(`${k}: thiếu nghĩa của "${t}"`));
+});
+BOOK_EXTRA.trim().split("\n").forEach(l => { // từ thêm trong giáo trình
+  const r = l.split("|"), at = `từ thêm ${r[0]} ${r[1]}`;
+  if (!/^[1-3]-\d+$/.test(r[0]) || ![2, 9].includes(r.length)) return err(at + ": sai số cột");
+  if (!r[2] && !every.has(r[1])) err(at + ": thiếu nghĩa mà chưa có trong từ vựng");
+  if (r[2] && every.has(r[1])) err(at + ": đã có trong từ vựng");
+  if (r.length === 9) { pairOk(r[5], r[6], at); if (!r[5].split(" ").some(t => clean(t) === r[1])) err(at + ": câu không chứa từ"); if (!r[7]) err(at + ": thiếu bản dịch"); }
+});
 { const ks = new Set(GRAMMAR.map(g => g[0] + "-" + g[2]));
   Object.entries(GRAM_FRAME).forEach(([k, x]) => { if (!ks.has(k)) err("khung công thức không khớp bài: " + k); x.v.split(" ").filter(Boolean).forEach(h => { if (!every.has(h)) err("từ đi kèm không có trong từ vựng: " + h); }); if (x.e && ![2, 3].includes(x.e.split(" > ").length)) err("lỗi dễ sai thiếu dấu >: " + k); }); }
 { const all = new Set(GRAMMAR.flatMap(g => g[5].map(e => e[0].replace(/ /g, "")))), hanRun = /\p{Script=Han}+/gu;

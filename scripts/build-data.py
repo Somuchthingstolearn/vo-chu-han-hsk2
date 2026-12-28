@@ -145,6 +145,14 @@ for l in ['1','2','3','4','5','6','7-9']:
     for x in json.loads((D/f'g{l}.json').read_text()):
         o.append([x['类别名称'] or x['类别'], re.sub(r'\s+', ' ', x['细目'].strip()), re.sub(r'\s+', '', x['语法内容'].strip())])
     SY[l[0]] = o
+# Nghĩa HSK 3 viết lại cho dễ hiểu
+VI3 = {'把': 'đem, lấy (đưa đồ vật lên trước hành động); cái, chiếc (đếm ghế, ô)', '受': 'nhận, được, chịu', '越': 'càng', '子': 'con; chữ cuối của tên đồ vật: 桌子, 箱子', '牛': 'con bò, con trâu', '节': 'ngày lễ; tiết học', '附近': 'gần đây, quanh đây', '毛': 'lông; hào (1/10 tệ)', '封': 'lá, bức (đếm thư); dán kín', '瘦': 'gầy', '角': 'góc; sừng; hào (1/10 tệ)', '感冒': 'bị cảm', '员': 'người làm một việc: 服务员, 运动员', '刻': 'mười lăm phút; khắc', '字典': 'từ điển chữ Hán', '得分': 'ghi điểm', '矮': 'thấp, lùn', '生气': 'tức giận, bực', '行': 'được, ổn, đồng ý', '点': 'giờ; gọi món', '挺': 'khá, khá là', '老': 'già; đặt trước họ để gọi thân mật: 老王', '声': 'tiếng, âm thanh', '过节': 'ăn mừng ngày lễ'}
+p = R/'js/data-hsk3.js'; rows = p.read_text().split('\n')
+for i, l in enumerate(rows):
+    c = l.split('|')
+    if len(c) == 5 and c[0] in VI3: c[3] = VI3[c[0]]; rows[i] = '|'.join(c)
+p.write_text('\n'.join(rows))
+
 js = '// Tệp do scripts/build-data.py tạo từ content/grammar-*.txt. Sửa ở đó rồi chạy lại.\n// [cấp, nhóm, cấu trúc, nghĩa ngắn, giải thích, [[câu, pinyin, dịch], …]]\nconst GRAMMAR = [\n' + ',\n'.join(json.dumps(g, ensure_ascii=False, separators=(',', ':')) for g in G) + '\n];\n// Danh mục ngữ pháp gốc của đại cương 11/2025: [loại, mục, nội dung]\nconst SYLLABUS = ' + json.dumps(SY, ensure_ascii=False, separators=(',', ':')) + ';\n'
 (R/'js/grammar.js').write_text(js)
 print('Ngữ pháp', Counter(g[0] for g in G), 'đa âm:', dict(used))
