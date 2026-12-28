@@ -193,8 +193,10 @@ const glossOf = (t, p) => {
   const c = (BY_CHAR.get(h[0]) || []).filter(x => x.h === h), w = c.find(x => pinKey(x.p) === pk) || c.find(x => letters(x.p) === key) || c[0];
   return w ? parts(w.m)[0] || "" : "";
 };
+// Từ đổi nghĩa khi đứng sau một động từ
+const AFTER = { 笑起来: "lên", 胖起来: "lên", 站起来: "lên", 做起来: "khi làm" };
 const sentBox = w => { if (!w.s) return ""; const mk = w.g && gramMark(w.g, w.s); return `<div class="exbox"><div class="ex" lang="zh-CN">${w.s.map((t, i) => onlyHan(t)
-  ? `<button class="ext ${mk ? mk[i].cls : isKey(t, w.h, w.s) ? "key" : ""}" data-say="${esc(onlyHan(t))}"><i>${esc(w.sp[i])}</i><span class="hz">${mk ? mk[i].html : esc(t)}</span><small lang="vi">${esc(glossOf(t, w.sp[i]))}</small></button>`
+  ? `<button class="ext ${mk ? mk[i].cls : isKey(t, w.h, w.s) ? "key" : ""}" data-say="${esc(onlyHan(t))}"><i>${esc(w.sp[i])}</i><span class="hz">${mk ? mk[i].html : esc(t)}</span><small lang="vi">${esc(AFTER[onlyHan(w.s[i - 1] || "") + onlyHan(t)] || glossOf(t, w.sp[i]))}</small></button>`
   : `<span class="expunc hz">${esc(t)}</span>`).join("")}</div><p class="exvi">${esc(w.sm)}</p><button class="icon" data-sing="${esc(w.s.join(""))}">${ICON.say}<span>Nghe câu</span></button></div>`; };
 /* Ngữ pháp: tìm phần cấu trúc trong câu. Trả về cho mỗi từ: lớp màu của cả ô, hoặc chỉ tô vài chữ trong từ */
 const HAN_RUN = /\p{Script=Han}+/gu;
@@ -315,16 +317,30 @@ function writer(el, ch, opts = {}, fail) {
     drawingColor: "#1b3350", drawingWidth: 18, highlightColor: "#2b6cab", strokeAnimationSpeed: 1.3, delayBetweenStrokes: 180, onLoadCharDataError: () => fail?.(), ...opts });
 }
 
-function openWord(w) {
-  dlg.innerHTML = `<div class="stack"><div class="row" style="justify-content:space-between"><span class="wsp">${cells(w.h)}${spk(w)}</span>${picHtml(picOf(w))}<button class="btn" data-close>Đóng</button></div>
-    <p class="py">${esc(w.p)}</p><p class="mean">${esc(w.m)}</p><p class="muted">${NAME(w.lv)}. Hán Việt: ${esc(w.hv)}.${w.tr ? ` Phồn thể: <span class="hz" lang="zh-Hant">${w.tr}</span>.` : ""} Mức nhớ: ${INK[ink(w)]}.</p>
-    ${w.tip ? `<p class="tip">${esc(w.tip)}</p>` : ""}${wordSent(w)}${family(w)}
-    <div class="row"><button class="btn main" data-say="${w.h}">Nghe từ</button><button class="btn" data-write>Tập viết</button>${rec(w) ? "" : `<button class="btn" data-learn>Học từ này</button>`}</div></div>`;
-  dlg.open ? dlg.scrollTo(0, 0) : dlg.showModal();
+// Từ cùng chữ: mỗi chữ tối đa 3 từ, cấp thấp trước
+const kin = w => { const used = new Set([w.h]); return [...new Set(w.h)].map(c => {
+  const l = (BY_CHAR.get(c) || []).filter((x, i, a) => !used.has(x.h) && x.h.length > 1 && a.findIndex(y => y.h === x.h) === i).slice(0, 3); l.forEach(x => used.add(x.h));
+  return l.length ? `<div class="kin"><h4><span class="hz" lang="zh-CN">${c}</span> còn có trong</h4><ul>${l.map(x => `<li><button data-word="${x.id}"><span class="hz" lang="zh-CN">${x.h}</span><span><b>${esc(x.p)}</b>${esc(x.m.split(/[;,(]/)[0].trim() || x.m)}</span></button></li>`).join("")}</ul></div>` : "";
+}).join(""); };
+let wordTrail = []; // các từ vừa xem trong khung, để quay lại
+function openWord(w, back) {
+  const now = dlg.open && dlg.dataset.id && BY_ID[dlg.dataset.id];
+  if (!dlg.open) wordTrail = []; else if (now && now !== w && !back) wordTrail.push(now);
+  const prev = wordTrail.at(-1), k = kin(w);
+  dlg.className = "wd"; dlg.dataset.id = w.id; dlg.setAttribute("aria-label", w.h);
+  dlg.innerHTML = `<div class="wtop">${prev ? `<button class="link" data-prev>Quay lại <span class="hz" lang="zh-CN">${prev.h}</span></button>` : ""}<button class="wx" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="wbody"><div class="whero"><div class="wline1"><span class="wsp">${cells(w.h)}${spk(w)}</span>${picHtml(picOf(w))}</div>
+      <p class="py">${esc(w.p)}</p><p class="mean">${esc(w.m)}</p><p class="whv">Phiên âm Hán Việt: ${esc(w.hv)}</p></div>
+    <div class="wrest">${w.tip ? `<section><h3>Mẹo nhớ</h3><p>${esc(w.tip)}</p></section>` : ""}${exampleOf(w) ? `<section><h3>Ví dụ</h3>${wordSent(w)}</section>` : ""}${k ? `<section><h3>Từ cùng chữ</h3>${k}</section>` : ""}
+      <p class="winfo">${NAME(w.lv)}. Mức nhớ: ${INK[ink(w)]}.${w.tr ? ` Phồn thể: <span class="hz" lang="zh-Hant">${w.tr}</span>.` : ""}</p></div></div>
+    <div class="wfoot">${rec(w) ? "" : `<button class="btn main" data-learn>Học từ này</button>`}<button class="btn" data-write>Tập viết</button></div>`;
+  if (!dlg.open) dlg.showModal();
+  on("[data-prev]", () => openWord(wordTrail.pop(), true), dlg);
   on("[data-close]", () => dlg.close(), dlg);
   on("[data-write]", () => { dlg.close(); startWriting([w]); }, dlg);
   on("[data-learn]", () => { dlg.close(); startLesson([], [w]); }, dlg);
 }
+dlg.addEventListener("close", () => { if (dlg.open) return; dlg.className = ""; delete dlg.dataset.id; dlg.removeAttribute("aria-label"); });
 dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 
 /* ---------- Thẻ úp: bấm mới thấy từ và hình ---------- */
@@ -420,7 +436,7 @@ const blank = w => { return w.s.map(t => { if (onlyHan(t) === w.h) { return `<sp
 let keyHandler = null;
 document.addEventListener("keydown", e => { if (keyHandler && !dlg.open && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) keyHandler(e); });
 const answerBox = (w, ok) => `<p class="verdict ${ok ? "yes" : "no"}">${ok ? "Đúng rồi" : "Chưa đúng, xem lại nhé"}</p>
-  <div class="row">${picHtml(picOf(w), "sm")}${ok ? "" : cells(w.h).replace('class="cells', 'style="--s:3.5rem" class="cells')}<div><span class="py">${esc(w.p)}</span> <span class="hz" style="font-size:1.5rem">${w.h}</span> ${spk(w)}<br>${esc(w.m)} <span class="muted">(Hán Việt: ${esc(w.hv)})</span></div></div>
+  <div class="row">${picHtml(picOf(w), "sm")}${ok ? "" : cells(w.h).replace('class="cells', 'style="--s:3.5rem" class="cells')}<div><span class="py">${esc(w.p)}</span> <span class="hz" style="font-size:1.5rem">${w.h}</span> ${spk(w)}<br>${esc(w.m)} <span class="muted">(Phiên âm Hán Việt: ${esc(w.hv)})</span></div></div>
   ${!ok && w.tip ? `<p class="tip">${esc(w.tip)}</p>` : ""}${wordSent(w)}`;
 
 function askChoice(box, type, w, done) {
@@ -509,7 +525,7 @@ function askRecall(box, w, done) {
   setFont();
   box.innerHTML = `<p class="muted" style="text-align:center">Đọc to và nói nghĩa, rồi xem đáp án</p><div class="q">${cells(w.h)}</div><div class="ans" style="text-align:center"><button class="btn main big" data-show>Xem đáp án</button></div>`;
   on("[data-show]", () => {
-    $(".ans", box).innerHTML = `<div class="answer stack" style="text-align:left">${picHtml(picOf(w), "sm")}<p><span class="py">${esc(w.p)}</span><br>${esc(w.m)} <span class="muted">(Hán Việt: ${esc(w.hv)})</span></p>${wordSent(w)}
+    $(".ans", box).innerHTML = `<div class="answer stack" style="text-align:left">${picHtml(picOf(w), "sm")}<p><span class="py">${esc(w.p)}</span><br>${esc(w.m)} <span class="muted">(Phiên âm Hán Việt: ${esc(w.hv)})</span></p>${wordSent(w)}
       <div class="row"><button class="btn main big" data-ok>Tôi nhớ đúng</button><button class="btn danger big" data-no>Tôi quên</button></div></div>`;
     autoSpeak(w.h);
     on("[data-ok]", () => done(true), box); on("[data-no]", () => done(false), box);
@@ -519,7 +535,7 @@ function askRecall(box, w, done) {
 }
 function showIntro(box, w, done) {
   setFont();
-  box.innerHTML = `<div class="intro q"><p class="muted">${NAME(w.lv)}: ${esc(topicOf(w))}</p><div class="ihide" hidden>${picHtml(picOf(w))}</div>${cells(w.h)}<p class="py">${esc(w.p)}</p><div class="row iopen"><button class="btn big" data-say="${w.h}">Nghe lại</button><button class="btn main big" data-open>Xem nghĩa và hình</button></div><div class="ihide" hidden><p class="mean">${esc(w.m)}</p><p class="muted">Hán Việt: ${esc(w.hv)}</p></div>
+  box.innerHTML = `<div class="intro q"><p class="muted">${NAME(w.lv)}: ${esc(topicOf(w))}</p><div class="ihide" hidden>${picHtml(picOf(w))}</div>${cells(w.h)}<p class="py">${esc(w.p)}</p><div class="row iopen"><button class="btn big" data-say="${w.h}">Nghe lại</button><button class="btn main big" data-open>Xem nghĩa và hình</button></div><div class="ihide" hidden><p class="mean">${esc(w.m)}</p><p class="muted">Phiên âm Hán Việt: ${esc(w.hv)}</p></div>
     <div class="ihide stack" hidden>${w.tip ? `<p class="tip">${esc(w.tip)}</p>` : `<div class="tip">${family(w, 3)}</div>`}${wordSent(w)}</div><div class="row ihide" hidden><button class="btn big" data-say="${w.h}">Nghe lại</button><button class="btn main big" data-next>Tôi đã nhìn kỹ</button></div></div>`;
   autoSpeak(w.h);
   $("[data-next]", box).addEventListener("click", () => done(), { once: true });

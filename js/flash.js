@@ -26,7 +26,7 @@ function startFlash(words, title, from) {
     const w = c.w; open = false; setFont();
     const word = `${flashPic ? picHtml(picOf(w)) : ""}${cells(w.h)}`, mean = `<p class="py">${esc(w.p)}</p><p class="mean">${esc(w.m)}</p>`, han = flashSide === "h";
     box.innerHTML = `<div class="fcard" id="card"><div class="face front">${han ? word : `<p class="mean">${esc(w.m)}</p>`}<div class="row ficons">${han ? iconSay(w) : ""}${iconTry(w)}</div><button class="flipper" id="flip">Lật thẻ</button></div>
-      <div class="face back" inert>${han ? mean : `${picHtml(picOf(w), "sm")}${cells(w.h)}${mean}`}<p class="muted">Hán Việt: ${esc(w.hv)}</p>${w.tip ? `<p class="tip">${esc(w.tip)}</p>` : ""}${wordSent(w)}<div class="row ficons">${iconSay(w)}${iconTry(w)}</div></div></div>
+      <div class="face back" inert>${han ? mean : `${picHtml(picOf(w), "sm")}${cells(w.h)}${mean}`}<p class="muted">Phiên âm Hán Việt: ${esc(w.hv)}</p>${w.tip ? `<p class="tip">${esc(w.tip)}</p>` : ""}${wordSent(w)}<div class="row ficons">${iconSay(w)}${iconTry(w)}</div></div></div>
       <div class="fgrade" id="grade" hidden><button class="btn danger" data-g="0">Chưa nhớ<small>lát nữa gặp lại</small></button><button class="btn" data-g="1">Hơi nhớ<small>xem thêm lần nữa</small></button><button class="btn main" data-g="2">Nhớ rồi<small>để ngày khác ôn</small></button></div>
       <p class="muted fhint">${c.seen ? "Thẻ này vừa gặp. Lần này nhớ ra chưa?" : "Tự nói nghĩa và cách đọc trong đầu, rồi mới lật."}</p>`;
     if (han) autoSpeak(w.h);
@@ -77,6 +77,7 @@ const dailyCards = () => { const a = [...due(), ...nextNew(newLeft())]; return a
 /* ---------- Icon thử: một câu hỏi nhanh cho đúng từ đó ---------- */
 function tryWord(w) {
   const old = keyHandler, wasOpen = dlg.open, kinds = ["mean", "pin", ...(w.s ? ["cloze"] : [])];
+  dlg.className = ""; delete dlg.dataset.id;
   dlg.innerHTML = `<div class="row" style="justify-content:space-between"><h2>Thử nhanh</h2><button class="btn" data-close>Đóng</button></div><div class="study" id="try"></div>`;
   if (!wasOpen) dlg.showModal();
   on("[data-close]", () => dlg.close(), dlg);
