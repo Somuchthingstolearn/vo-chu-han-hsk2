@@ -1,8 +1,8 @@
 // Kiểm tra dữ liệu: node scripts/check-data.js
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const src = ["data-hsk2", "data-hsk1", "extra"].map(f => fs.readFileSync(path.join(__dirname, "../js", f + ".js"), "utf8")).join("\n");
-const { HSK2_RAW, HSK1_RAW, TOPICS, CONFUSE, READINGS, SYNONYMS } =
-  vm.runInNewContext(src + "\n;({HSK2_RAW,HSK1_RAW,TOPICS,CONFUSE,READINGS,SYNONYMS})");
+const src = ["extra", "data-hsk2", "data-hsk1", "data-hsk3", "data-hsk4", "data-hsk5", "data-hsk6", "data-hsk7", "grammar"].map(f => fs.readFileSync(path.join(__dirname, "../js", f + ".js"), "utf8")).join("\n");
+const { HSK2_RAW, HSK1_RAW, TOPICS, CONFUSE, READINGS, SYNONYMS, HSK_RAW, GRAMMAR } =
+  vm.runInNewContext(src + "\n;({HSK2_RAW,HSK1_RAW,TOPICS,CONFUSE,READINGS,SYNONYMS,HSK_RAW,GRAMMAR})");
 let bad = 0;
 const err = m => { bad++; console.log("LỖI:", m); };
 const clean = s => s.replace(/[^\p{Script=Han}]/gu, "");
@@ -37,5 +37,20 @@ CONFUSE.flat().forEach(c => c.split("|").length === 4 || err("chữ dễ nhầm:
 READINGS.forEach(r => r.lines.forEach((l, i) => pairOk(l[0], l[1], `${r.t} câu ${i + 1}`)));
 const all = new Set([...rows.map(r => r[1]), ...h1.map(r => r[0])]);
 SYNONYMS.flat().forEach(w => all.has(w) || err("từ gần nghĩa không có trong danh sách: " + w));
-console.log(bad ? `${bad} lỗi` : `Dữ liệu ổn: ${h1.length} từ HSK 1, ${rows.length} từ HSK 2, ${READINGS.length} bài đọc`);
+const ids = new Set(); let high = 0;
+for (const [lv, raw] of Object.entries(HSK_RAW)) raw.trim().split("\n").forEach(l => {
+  const [h, p, hv, m] = l.split("|"), id = lv + h + p; high++;
+  if (l.split("|").length !== 5 || !h || !p || !hv || !m || clean(h) !== h) err(`HSK ${lv}: ${l}`);
+  if (ids.has(id)) err(`HSK ${lv} trùng: ${h}`);
+  ids.add(id);
+  if (/[\p{Script=Han}]/u.test(hv)) err(`HSK ${lv} thiếu Hán Việt: ${l}`);
+});
+const gk = new Set();
+GRAMMAR.forEach(g => {
+  if (g.length !== 6 || !g[5].length) err("ngữ pháp: " + g[2]);
+  if (gk.has(g[0] + g[2])) err("ngữ pháp trùng: " + g[2]);
+  gk.add(g[0] + g[2]);
+  g[5].forEach(e => pairOk(e[0], e[1], "ngữ pháp " + g[2]));
+});
+console.log(bad ? `${bad} lỗi` : `Dữ liệu ổn: ${h1.length} từ HSK 1, ${rows.length} từ HSK 2, ${high} từ HSK 3–9, ${GRAMMAR.length} bài ngữ pháp, ${READINGS.length} bài đọc`);
 process.exit(bad ? 1 : 0);

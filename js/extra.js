@@ -1,3 +1,6 @@
+// Từ vựng HSK 3–9 được các tệp data-hsk3.js … data-hsk7.js nạp vào đây (7 là cấp 7–9)
+const HSK_RAW = {};
+
 // Các nhóm chữ dễ nhầm: chữ|pinyin|nghĩa|dấu hiệu nhận ra
 const CONFUSE = [
   ["远|yuǎn|xa|trong có 元", "近|jìn|gần|trong có 斤", "进|jìn|vào|trong có 井", "过|guò|qua|trong có 寸", "还|hái|còn, vẫn|trong có 不", "这|zhè|này|trong có 文", "送|sòng|tặng, tiễn|trong có 关"],

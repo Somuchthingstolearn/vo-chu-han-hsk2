@@ -1,0 +1,144 @@
+"use strict";
+/* Thư viện HSK 1–9: từ vựng theo bài và ngữ pháp theo cấp.
+   Địa chỉ: #lib, #lib/3/tu, #lib/3/tu/5, #lib/3/tatca, #lib/3/np, #lib/3/np/12 */
+const lessonsOf = lv => lv == 2
+  ? TOPICS.map(([name]) => ({ name, words: ORDER2.filter(w => w.topic === name) }))
+  : Array.from({ length: Math.ceil(BY_LV[lv].length / 20) }, (_, i) => ({ name: "", words: BY_LV[lv].slice(i * 20, i * 20 + 20) }));
+const gramOf = lv => GRAMMAR.filter(g => g[0] == lv);
+const knownIn = ws => ws.filter(rec).length;
+const fmt = n => n.toLocaleString("vi-VN");
+const crumbs = (...a) => `<nav class="crumbs" aria-label="Đường dẫn">${a.map(([t, h]) => h ? `<a href="${h}">${t}</a>` : `<span aria-current="page">${t}</span>`).join(" / ")}</nav>`;
+const gramKnown = lv => gramOf(lv).filter(g => S.gram[gramKey(g)]).length;
+
+function library(lv, part, n) {
+  if (!BY_LV[lv]) return libHome();
+  if (part === "tatca") return allWords(lv);
+  if (part === "np") return gramOf(lv)[n - 1] ? gramPage(lv, +n) : gramList(lv);
+  return n && lessonsOf(lv)[n - 1] ? lessonPage(lv, +n) : wordList(lv);
+}
+
+/* ---------- Trang chính và tìm kiếm ---------- */
+let libQ = "";
+function libHome() {
+  app.innerHTML = `<div class="stack"><h1>Thư viện HSK 1–9</h1>
+    <p class="muted">${fmt(ALL.length)} từ và ${GRAMMAR.length} bài ngữ pháp, theo đại cương HSK 3.0 công bố tháng 11/2025.</p>
+    <div class="tools"><input type="search" id="find" placeholder="Tìm chữ Hán, pinyin, nghĩa hoặc cấu trúc" aria-label="Tìm trong thư viện" value="${esc(libQ)}"></div><div id="out"></div>
+    <p class="muted gap">Từ vựng HSK 3–9 lấy từ <a href="https://github.com/krmanik/HSK-3.0">krmanik/HSK-3.0</a>, giấy phép CC BY-SA 4.0. Âm Hán Việt được ghép theo từng chữ nên đôi khi khác cách nói quen thuộc.</p></div>`;
+  const levels = `<ul class="list">${LEVELS.map(lv => `<li class="level">${cells("级").replace("级", LV(lv)).replace('class="cells', 'class="cells lv')}<div><h2>HSK ${LV(lv)}</h2>
+      <p class="muted">Đã học ${fmt(knownIn(BY_LV[lv]))}/${fmt(BY_LV[lv].length)} từ, hiểu ${gramKnown(lv)}/${gramOf(lv).length} bài ngữ pháp</p>
+      <div class="bar"><i style="width:${knownIn(BY_LV[lv]) / BY_LV[lv].length * 100}%"></i></div></div>
+      <div class="row"><a class="btn" href="#lib/${lv}/tu">Từ vựng</a><a class="btn" href="#lib/${lv}/np">Ngữ pháp</a></div></li>`).join("")}</ul>`;
+  const draw = () => { $("#out").innerHTML = libQ.trim() ? searchAll(libQ.trim()) : levels; };
+  let timer;
+  $("#find").addEventListener("input", e => { libQ = e.target.value; clearTimeout(timer); timer = setTimeout(() => $("#out") && draw(), 120); });
+  draw();
+}
+const flat = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+function searchAll(q) {
+  const han = /\p{Script=Han}/u.test(q), low = q.toLowerCase().normalize("NFC"), f = flat(q), p = plain(q), marked = f !== low;
+  const word = (text, x) => (" " + text.replace(/[;,()/]/g, " ")).includes(" " + x);
+  const hits = [];
+  for (const w of ALL) {
+    let s = 0;
+    if (han) s = w.h === q ? 9 : w.h.startsWith(q) ? 6 : w.h.includes(q) ? 4 : w.tr && w.tr.includes(q) ? 3 : 0;
+    else {
+      w.k ||= [plain(w.p), flat(w.m), flat(w.hv), w.m.toLowerCase(), w.hv.toLowerCase()];
+      if (w.p.toLowerCase() === low) s = 9;
+      else if (marked) s = parts(w.k[3]).includes(low) ? 8 : w.k[4] === low ? 7 : word(w.k[3], low) ? 5 : word(w.k[4], low) ? 3 : plain(w.p) === p && p.length > 3 ? 2 : 0;
+      else s = w.k[0] === p ? 8 : parts(w.k[1]).includes(f) ? 7 : w.k[2] === f ? 6 : w.k[0].startsWith(p) && p.length > 2 ? 4 : word(w.k[1], f) ? 3 : word(w.k[2], f) ? 2 : 0;
+    }
+    if (s) hits.push([s * 10 - w.lv, w]);
+  }
+  hits.sort((a, b) => b[0] - a[0]);
+  const gs = GRAMMAR.map((g, i) => [g, i]).filter(([g]) => han ? g[2].includes(q) : marked ? word(g[3].toLowerCase(), low) : word(flat(g[3]), f)).slice(0, 12);
+  return (gs.length ? `<h2>Ngữ pháp</h2><ul class="list">${gs.map(([g]) => gramRow(g, true)).join("")}</ul>` : "")
+    + (hits.length ? `<h2 style="margin-top:1.5rem">Từ vựng</h2><p class="muted">${hits.length > 60 ? `Có ${fmt(hits.length)} từ khớp, hiện 60 từ gần nhất.` : `${hits.length} từ khớp.`}</p>${wordTable(hits.slice(0, 60).map(x => x[1]), true)}` : "")
+    || `<p>Không thấy kết quả. Thử gõ chữ Hán, pinyin không dấu như "xuexi", hoặc nghĩa tiếng Việt.</p>`;
+}
+
+/* ---------- Từ vựng ---------- */
+const tabs = (lv, at) => `<div class="tabs"><a href="#lib/${lv}/tu" ${at === "tu" ? 'aria-current="page"' : ""}>Từ vựng</a><a href="#lib/${lv}/np" ${at === "np" ? 'aria-current="page"' : ""}>Ngữ pháp</a></div>`;
+const wordTable = (ws, showLv) => `<ul class="list vlist">${ws.map(w => `<li><button class="vrow" data-word="${w.id}"><span class="hz k${rec(w) ? ink(w) : 3}" lang="zh-CN">${w.h}</span><span class="vp"><b>${esc(w.p)}</b><span class="muted">${esc(w.hv)}</span></span><span class="vm">${esc(w.m)}${showLv ? ` <span class="muted">(HSK ${LV(w.lv)})</span>` : ""}</span></button><button class="say" data-say="${w.h}" aria-label="Nghe ${w.h}">Nghe</button></li>`).join("")}</ul>`;
+function wordList(lv) {
+  const ls = lessonsOf(lv), next = ls.findIndex(l => l.words.some(w => !rec(w)));
+  app.innerHTML = `<div class="stack">${crumbs(["Thư viện", "#lib"], ["HSK " + LV(lv)])}<h1>HSK ${LV(lv)}</h1>${tabs(lv, "tu")}
+    <p class="muted">${fmt(BY_LV[lv].length)} từ, chia thành ${ls.length} bài. Đã học ${fmt(knownIn(BY_LV[lv]))} từ.${lv > 2 ? " Từ thông dụng được xếp trước." : ""}</p>
+    <div class="row">${next >= 0 ? `<a class="btn main" href="#lib/${lv}/tu/${next + 1}">Học tiếp bài ${next + 1}</a>` : ""}<a class="btn" href="#lib/${lv}/tatca">Xem tất cả từ</a></div>
+    <ol class="lessons">${ls.map((l, i) => { const k = knownIn(l.words); return `<li><a href="#lib/${lv}/tu/${i + 1}"><b>Bài ${i + 1}${l.name ? `: ${l.name}` : ""}</b><span class="hz" lang="zh-CN">${l.words.slice(0, 4).map(w => w.h).join("　")}</span><span class="muted">${k === l.words.length ? "✓ Đã học hết" : `${k}/${l.words.length} từ`}</span></a></li>`; }).join("")}</ol></div>`;
+}
+function lessonPage(lv, n) {
+  const ls = lessonsOf(lv), l = ls[n - 1], left = l.words.filter(w => !rec(w)), batch = left.slice(0, 10);
+  const quizTypes = ["mean", "hanzi", "pin", "audio"];
+  app.innerHTML = `<div class="stack">${crumbs(["Thư viện", "#lib"], ["HSK " + LV(lv), `#lib/${lv}/tu`], ["Bài " + n])}<h1>Bài ${n}${l.name ? `: ${l.name}` : ""}</h1>
+    <p class="muted">${left.length ? `Còn ${left.length} từ chưa học trong bài này. Từ đã học sẽ tự vào lịch ôn hằng ngày.` : "Bạn đã học hết bài này. Các từ đang nằm trong lịch ôn hằng ngày."}</p>
+    <div class="row">${batch.length ? `<button class="btn main" data-m="learn">Học ${batch.length} từ mới</button>` : ""}<button class="btn" data-m="card">Lật thẻ</button><button class="btn" data-m="quiz">Trắc nghiệm</button><button class="btn" data-m="type">Gõ pinyin</button><button class="btn" data-m="write">Tập viết</button></div>
+    <div class="row checks"><label><input type="checkbox" data-hide="p"> Che pinyin</label><label><input type="checkbox" data-hide="m"> Che nghĩa</label></div>
+    <div id="tbl">${wordTable(l.words)}</div>
+    <div class="row" style="justify-content:space-between">${n > 1 ? `<a class="btn" href="#lib/${lv}/tu/${n - 1}">Bài trước</a>` : "<span></span>"}${n < ls.length ? `<a class="btn" href="#lib/${lv}/tu/${n + 1}">Bài sau</a>` : ""}</div></div>`;
+  app.querySelectorAll("[data-hide]").forEach(c => c.addEventListener("change", () => $("#tbl").classList.toggle("hide-" + c.dataset.hide, c.checked)));
+  const all = type => runSession(shuffle(l.words).map((w, i) => ({ w, type: type || quizTypes[i % 4] })), summary);
+  const modes = { learn: () => startLesson([], batch), card: () => all("recall"), quiz: () => all(), type: () => all("type"), write: () => startWriting(l.words.slice(0, 10)) };
+  on("[data-m]", b => modes[b.dataset.m]());
+}
+function allWords(lv) {
+  const ws = BY_LV[lv]; let shown = 100;
+  app.innerHTML = `<div class="stack">${crumbs(["Thư viện", "#lib"], ["HSK " + LV(lv), `#lib/${lv}/tu`], ["Tất cả từ"])}<h1>Tất cả từ HSK ${LV(lv)}</h1>
+    <div class="tools"><select id="sort" aria-label="Sắp xếp"><option value="">Theo bài học</option><option value="p">Theo pinyin A–Z</option><option value="new">Chưa học trước</option></select></div><div id="tbl"></div><button class="btn" id="more"></button></div>`;
+  let list = ws;
+  const draw = () => { $("#tbl").innerHTML = wordTable(list.slice(0, shown)); const m = $("#more"), r = list.length - shown; m.hidden = r <= 0; m.textContent = `Xem thêm ${Math.min(100, r)} từ`; };
+  $("#sort").addEventListener("change", e => {
+    const v = e.target.value; shown = 100;
+    list = v === "p" ? ws.map(w => [plain(w.p), w]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).map(x => x[1]) : v === "new" ? [...ws.filter(w => !rec(w)), ...ws.filter(rec)] : ws;
+    draw();
+  });
+  on("#more", () => { shown += 100; draw(); });
+  draw();
+}
+
+/* ---------- Ngữ pháp ---------- */
+const gramRow = (g, showLv) => `<li><a class="grow" href="#lib/${g[0]}/np/${gramOf(g[0]).indexOf(g) + 1}"><span class="gpat" lang="zh-CN">${esc(g[2])}</span><span>${esc(g[3])}${showLv ? ` <span class="muted">(HSK ${LV(g[0])})</span>` : ""}</span><span class="gok">${S.gram[gramKey(g)] ? "✓ Đã hiểu" : ""}</span></a></li>`;
+const SYL_VI = { 前缀: "Tiền tố", 后缀: "Hậu tố", 类前缀: "Tiền tố", 类后缀: "Hậu tố", 名词: "Danh từ", 动词: "Động từ", 代词: "Đại từ", 形容词: "Tính từ", 数词: "Số từ", 量词: "Lượng từ", 副词: "Phó từ", 介词: "Giới từ", 连词: "Liên từ", 助词: "Trợ từ", 叹词: "Thán từ", 结构类型: "Loại cụm từ", 功能类型: "Loại cụm từ", 固定短语: "Cụm cố định", 固定格式: "Cấu trúc cố định", 主语: "Chủ ngữ", 谓语: "Vị ngữ", 宾语: "Tân ngữ", 定语: "Định ngữ", 状语: "Trạng ngữ", 补语: "Bổ ngữ", 句型: "Kiểu câu", 句类: "Loại câu", 特殊句型: "Câu đặc biệt", 特殊句式: "Câu đặc biệt", 复句: "Câu ghép", 简单复句: "Câu ghép", 多重复句: "Câu ghép nhiều tầng", 时间表示法: "Cách nói thời gian", 数的表达法: "Cách nói số", 数的表示法: "Cách nói số", 动作的态: "Thể của động từ", 句子成分: "Thành phần câu", 比较句3: "Câu so sánh", 双重否定句: "Phủ định hai lần", "语段（句群）": "Đoạn văn" };
+function gramList(lv) {
+  const gs = gramOf(lv), groups = {};
+  gs.forEach(g => (groups[g[1]] ||= []).push(g));
+  app.innerHTML = `<div class="stack">${crumbs(["Thư viện", "#lib"], ["HSK " + LV(lv)])}<h1>HSK ${LV(lv)}</h1>${tabs(lv, "np")}
+    <p class="muted">${gs.length} bài ngữ pháp. Đã hiểu ${gramKnown(lv)} bài.</p>
+    <div class="row"><button class="btn main" id="gq">Luyện nhận nghĩa</button><button class="btn" id="go">Sắp xếp câu</button></div>
+    ${Object.entries(groups).map(([t, l]) => `<section style="margin-top:2rem"><h2 style="margin-bottom:.75rem">${esc(t)}</h2><ul class="list">${l.map(g => gramRow(g)).join("")}</ul></section>`).join("")}
+    <details class="gap"><summary>Danh mục ngữ pháp gốc của đại cương HSK ${LV(lv)} (${SYLLABUS[lv].length} mục)</summary><p class="muted">Dùng để đối chiếu khi ôn thi. Các bài ở trên gộp những mục gần nhau lại.</p>
+      <ul class="syl">${SYLLABUS[lv].map(([a, b, c]) => `<li><b>${esc(SYL_VI[a] || a)}</b> <span lang="zh-CN">${esc([b, c].filter(Boolean).join("："))}</span></li>`).join("")}</ul></details></div>`;
+  on("#gq", () => startGrammar(gs));
+  on("#go", () => startOrder(shuffle(gramSents(gs)).slice(0, 8)));
+}
+const exBox = g => `<div class="sentbox stack">${g[5].map(e => `<div>${sentence(e[0].split(" "), e[1].split(" "))}<p class="muted">${esc(e[2])}</p><button class="link" data-say="${esc(e[0].replace(/ /g, ""))}">Nghe câu</button></div>`).join("")}<button class="btn" data-py>Hiện pinyin</button></div>`;
+function gramPage(lv, n) {
+  const gs = gramOf(lv), g = gs[n - 1], key = gramKey(g), sents = gramSents([g]);
+  app.innerHTML = `<article class="study stack">${crumbs(["Thư viện", "#lib"], ["HSK " + LV(lv), `#lib/${lv}/np`], ["Ngữ pháp " + n])}
+    <h1 class="gtitle" lang="zh-CN">${esc(g[2])}</h1><p class="mean">${esc(g[3])}</p><p class="tip">${esc(g[4])}</p>
+    <h2 style="padding-top:1rem">Ví dụ</h2><p class="muted">Đọc chữ trước, quên từ nào thì bấm vào từ đó.</p>${exBox(g)}
+    <div class="row" style="padding-top:1rem"><button class="btn main" id="ok"></button>${sents.length ? `<button class="btn" id="ord">Tự ghép lại câu</button>` : ""}</div>
+    <div class="row" style="justify-content:space-between;padding-top:1rem">${n > 1 ? `<a class="btn" href="#lib/${lv}/np/${n - 1}">Bài trước</a>` : "<span></span>"}${n < gs.length ? `<a class="btn" href="#lib/${lv}/np/${n + 1}">Bài sau</a>` : ""}</div></article>`;
+  const label = () => { $("#ok").textContent = S.gram[key] ? "✓ Đã hiểu (bấm để bỏ)" : "Đánh dấu đã hiểu"; };
+  on("#ok", () => { S.gram[key] ? delete S.gram[key] : S.gram[key] = 1; save(); label(); });
+  on("#ord", () => startOrder(sents));
+  label();
+}
+function startGrammar(gs) {
+  runRounds(shuffle(gs).slice(0, 10), (box, g, done) => {
+    const opts = shuffle([g, ...shuffle(gs.filter(x => x[3] !== g[3])).slice(0, 3)]);
+    setFont();
+    box.innerHTML = `<p class="muted" style="text-align:center">Cấu trúc này nghĩa là gì?</p><div class="q"><p class="gtitle" lang="zh-CN">${esc(g[2])}</p></div>
+      <div class="opts">${opts.map((o, i) => `<button class="opt"><kbd>${i + 1}</kbd><span>${esc(o[3])}</span><span class="mark"></span></button>`).join("")}</div><div class="ans" aria-live="polite"></div>`;
+    const btns = [...box.querySelectorAll(".opt")]; let used = false;
+    const pick = i => {
+      if (used || !opts[i]) return; used = true;
+      const ok = opts[i] === g;
+      btns.forEach((b, j) => { b.disabled = true; if (opts[j] === g) { b.classList.add("good"); $(".mark", b).textContent = "✓"; } else if (j === i) { b.classList.add("bad"); $(".mark", b).textContent = "✗"; } });
+      finish(box, `<p class="verdict ${ok ? "yes" : "no"}">${ok ? "Đúng rồi" : "Chưa đúng, xem lại nhé"}</p><p class="tip">${esc(g[4])}</p>${exBox(g)}`, ok, done);
+    };
+    btns.forEach((b, i) => b.addEventListener("click", () => pick(i)));
+    keyHandler = e => { if (/^[1-4]$/.test(e.key)) pick(+e.key - 1); };
+  });
+}
+
+route();
